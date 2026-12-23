@@ -1,4 +1,4 @@
-/* ClearLoop v0.2.0 — Executive FinTech Dashboard Stylesheet */
+/* ClearLoop v0.4.1 — Executive FinTech Dashboard Stylesheet */
 :root {
   --bg: #0b1120;
   --surface: #111827;
@@ -312,7 +312,7 @@ body {
 #payment-graph {
   display: block;
   width: 100%;
-  height: 480px;
+  height: 540px;
   cursor: grab;
 }
 
@@ -361,7 +361,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 515px;
+  max-height: 560px;
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -876,3 +876,50 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* v0.4.0 — Payday Clearing Bar, Economics Strip, NBFC Open Chains */
+.payday-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-color: rgba(16, 185, 129, 0.45);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(37, 99, 235, 0.12), var(--surface));
+}
+.payday-title { font-size: 1rem; font-weight: 700; }
+.payday-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.econ-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.econ-item { display: flex; flex-direction: column; gap: 3px; }
+.econ-item strong { font-size: 1.25rem; }
+.sub-tabs { display: flex; gap: 6px; }
+.sub-tab {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sub-tab.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+.btn-amber { background: var(--amber); color: #1c1917; }
+.btn-amber:hover { filter: brightness(1.08); }
+.dot-amber { background: var(--amber); }
+.cycle-card.selected-chain,
+.chain-card:hover {
+  border-color: var(--amber);
+  background: rgba(245, 158, 11, 0.09);
+}
+.ledger-bridge { border-left-color: var(--amber); }
+@media (max-width: 1120px) { .econ-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .econ-grid { grid-template-columns: 1fr; } }

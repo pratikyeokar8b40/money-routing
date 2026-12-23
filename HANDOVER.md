@@ -1,74 +1,57 @@
 # ClearLoop — Technical Handover Document
 
-**Current Version:** `0.3.0`  
+**Current Version:** `0.4.1`  
 **Last Updated:** `2026-12-24`  
-**Purpose:** Complete architectural and operational context so any developer or AI model can immediately continue building, deploying, or debugging ClearLoop.
 
 ---
 
-## 1. Architecture Overview (v0.3.0)
+## 1. Business & Financial Architecture
 
-ClearLoop now runs in **three seamless storage modes** with zero external package installs (`pip install` or `npm install` not required):
-
-1. **Local SQLite Mode (Default via `python3 run.py`):**
-   - `run.py` initializes `data/clearloop.db` via `backend/db.py` (`SQLiteStore`), starts `backend/server.py` on `0.0.0.0:8000` (auto-picking an open port if busy), displays both `localhost` and LAN Wi-Fi URLs, and opens the browser.
-   - Frontend `js/storage.js` auto-detects `/api/state` and persists all mutations via `PUT /api/state` and `POST /api/reset`.
-2. **Cloud Supabase Mode (PostgreSQL via PostgREST):**
-   - Run `supabase/schema.sql` in Supabase SQL Editor.
-   - **Browser-Direct (works on Vercel):** Users click the `DB:` button in the topbar and enter `SUPABASE_URL` + `SUPABASE_ANON_KEY`. `js/storage.js` talks directly to Supabase PostgREST.
-   - **Server-Side (via `.env`):** Set `DB_BACKEND=supabase`, `SUPABASE_URL`, and `SUPABASE_ANON_KEY` in `.env` and run `python3 run.py`. `backend/db.py` (`SupabaseStore`) handles all persistence via stdlib `urllib.request`.
-3. **Offline Browser Mode (`file://` or static Vercel without Supabase):**
-   - Automatically falls back to `localStorage` (`clearloop_state_v0_3_0`).
+ClearLoop combines three FinTech primitives in a single zero-dependency codebase:
+1. **Multilateral Netting (Closed Cycles):** $A \to B \to C \to A$ cleared with ₹0 cash movement. Platform clearing fee: **0.20%** of gross debt cleared.
+2. **Closed-Loop Escrow NBFC Bridge Lending (Open Chains):** $A \to B \to C \to D$ where $D$ does not owe $A$. A partner NBFC / Small Finance Bank lends $\Delta = \min(w)$ to $A$, disbursed directly to $D$ via escrow while extinguishing all intermediate hops. Capital multiplier = number of hops ($k\times$). Platform LSP origination commission: **1.50%** of loan principal.
+3. **Trade Credit Protection Pool & B2B Credit Bureau ("CIBIL for B2B"):**
+   - **Protection Pool:** **0.75%** premium collected on gross invoice volume in the network to backstop timely clearing on scheduled clearing dates (20th GST Run / 30th Payday Run).
+   - **B2B Credit Score (300–900):** Live score computed from settled volume, net liquidity ratio, open obligation exposure, and bridge-loan participation. Determines credit tier (`AAA`–`BB`), indicative NBFC rate (10.5%–14.5% p.a.), and pre-approved bridge credit limit.
 
 ---
 
-## 2. API Endpoints
+## 2. Schemas, Engine Functions & Bulk Import (v0.4.1)
 
-### Local Python Server (`backend/server.py` / `run.py`)
-- `GET /api/health` → `{ status, service, version, backend }`
-- `GET /api/state` → Full `{ version, backend, companies, invoices, proposals, settlements }`
-- `PUT /api/state` → Persists updated state to SQLite or Supabase
-- `POST /api/reset` → Resets DB to initial 10-company / 16-invoice demo pool
-- `POST /api/netting/preview` → Runs Python cycle detection & auto-clear preview
+### 2.1 Unified Bulk Import (`Engine.parseBulkImport`)
+Supports three input formats seamlessly in both Admin (**Import CSV / JSON** in the Graph panel) and Client Portal (**Bulk CSV / JSON ERP Import**):
+1. **Client CSV:** `invoiceNumber,taxNumber,direction,counterpartyId,amount,dueDate,description` (`sample-imports/airtel-erp-invoices.csv`)
+2. **Network CSV:** `invoiceNumber,taxNumber,fromId,toId,amount,dueDate,description` (`sample-imports/network-new-cycle-invoices.csv`)
+3. **JSON Batch:** `{ "companies": [...], "invoices": [...] }` or `[...]` (`sample-imports/hackathon-demo-batch.json`) — automatically registers any new companies, resets the circular graph layout, and appends all valid invoices.
 
-### Vercel Serverless Functions (`api/` + `vercel.json`)
-- `GET /api/health` (`api/health.js`) → Live health & version check
-- `POST /api/netting` (`api/netting.js`) → Stateless multilateral cycle detection API
+### 2.2 Graph Renderer (`js/graph.js`)
+- Renders 2–3 letter tickers inside each corporate circle (`r = 24px`) and places full `shortName` labels in radial pill badges outside each node with canvas-bounds clamping (`540px` tall canvas).
+- Defers highlighted edge amount pills (`₹22L`) to the final top-layer pass so pills never clip behind dimmed nodes.
+
+### 2.3 Core Engine Functions (`js/netting-engine.js` & `backend/netting_service.py`)
+- `findCycles(invoices, maxDepth=6)` / `settleCycle(...)` / `autoClearAll(...)`
+- `findOpenChains(invoices, minHops=2, maxHops=4)` / `settleOpenChainWithBridgeLoan(...)`
+- `runScheduledClearingBatch(companies, invoices, clearingWindow, nbfcPartner, includeBridgeChains, creditScores)`
+- `computeB2BCreditScores(companies, invoices, settlements, bridgeLoans)`
+- `computePlatformEconomics(invoices, settlements, bridgeLoans)`
+- `parseBulkImport(rawText, filename, activeClientId, companies)`
 
 ---
 
-## 3. File Map (New/Updated in v0.3.0)
-
-| File | Role |
-| :--- | :--- |
-| `run.py` | One-click live local launcher (`--port`, `--no-browser`, `--reset`, `--test`). |
-| `.gitignore` | Ignores `.env`, `data/*.db`, `__pycache__`, `.vercel`, `node_modules`, `*.zip.done`. |
-| `.env.example` | Environment template for `PORT`, `DB_BACKEND`, `SQLITE_PATH`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`. |
-| `vercel.json` | Vercel routing and security headers. |
-| `api/health.js`, `api/netting.js` | Zero-dependency Vercel Node serverless endpoints. |
-| `supabase/schema.sql` | PostgreSQL DDL for `companies`, `invoices`, `proposals`, `settlements` + demo RLS policies. |
-| `backend/db.py` | `SQLiteStore`, `SupabaseStore`, `.env` loader, and seed data. |
-| `backend/server.py` | Serves static UI + `/api/state`, `/api/reset`, `/api/health`, `/api/netting/preview`. |
-| `js/storage.js` | Browser unified storage adapter (Supabase PostgREST → Local SQLite API → `localStorage`). |
-| `tests/test_netting.py` | Unit tests for netting math, CSV parsing, working-capital impact, and SQLite persistence. |
+## 3. Database Persistence & Cache Busting
+- `backend/db.py` (`SQLiteStore` & `SupabaseStore`), `js/storage.js`, and `supabase/schema.sql` persist `companies`, `invoices`, `proposals`, `settlements`, and `bridge_loans`.
+- `index.html` appends `?v=0.4.1` to `css/styles.css` and all `js/*.js` scripts to prevent stale browser caching across rapid zip updates.
 
 ---
 
 ## 4. Changelog
 
-- **`v0.3.0` (2026-12-24):**
-  - Added `.gitignore`, `.env.example`, `vercel.json`, and Vercel serverless endpoints (`api/health.js`, `api/netting.js`).
-  - Added persistent local SQLite database (`backend/db.py`, `data/clearloop.db`).
-  - Added Cloud Supabase PostgreSQL schema (`supabase/schema.sql`), backend `SupabaseStore`, browser `js/storage.js` PostgREST adapter, and topbar DB Settings modal.
-  - Added one-click live demo runner `run.py` (auto-DB init, LAN IP display, auto-browser launch, `--reset`, `--test`).
-  - Added SQLite persistence tests to `tests/test_netting.py`.
-- **`v0.2.0` (2026-12-24):** Multi-party treasury consent workflow, CSV bulk ERP upload, downloadable Multilateral Set-Off Certificates, Working Capital Impact bar.
-- **`v0.1.0` (2026-12-24):** Initial MVP (10-company pool, Canvas dependency graph, cycle netting engine, Client Portal, self-registration).
-
----
-
-## 5. Next-Version Roadmap (`v0.4.0+`)
-
-1. **Two-Way Invoice Reconciliation:** Require counterparty confirmation on filed bills before inclusion in netting cycles.
-2. **Global Max-Circulation Optimizer:** Add a LP/Min-Cost-Flow comparison mode vs. greedy cycle-by-cycle clearing.
-3. **Live Auto-Polling / Supabase Realtime:** Push live graph updates across multiple browser tabs without manual refresh.
+- **`v0.4.1` (2026-12-24):**
+  - Rewrote `js/graph.js` to eliminate text clipping/overflow inside nodes (inner tickers + external radial pill labels + top-layer edge amount pills + `540px` canvas).
+  - Added `?v=0.4.1` cache-busting query strings to CSS & JS assets in `index.html` to fix stale-cache button styling.
+  - Added `Engine.parseBulkImport()` supporting Client CSV, Network CSV (`fromId,toId`), and JSON (`{ companies, invoices }`), wired to both the new Admin **Import CSV / JSON** button and Client Portal file input.
+  - Added 3 ready-to-upload demo files in `sample-imports/`.
+- **`v0.4.0` (2026-12-24):** Open-Chain Detector & NBFC Bridge Loan Engine, B2B Credit Bureau (300–900), 30th-of-Month Payday Batch Clearing Run, Platform Economics & Protection Pool bar.
+- **`v0.3.0` (2026-12-24):** `.gitignore`, `vercel.json`, Vercel serverless APIs, local SQLite DB, Cloud Supabase schema & adapter, one-click `run.py` launcher.
+- **`v0.2.0` (2026-12-24):** Multi-party treasury consent workflow, CSV bulk ERP upload, downloadable Set-Off Certificates, Working Capital Impact bar.
+- **`v0.1.0` (2026-12-24):** Initial MVP.

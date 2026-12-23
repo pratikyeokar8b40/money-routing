@@ -1,0 +1,4 @@
+invoiceNumber,taxNumber,direction,counterpartyId,amount,dueDate,description
+INV/2026/AT-JIO-401,07AAACB2894G1Z1,PAYABLE,JIO,42,2027-01-29,National Fiber Backhaul Lease
+INV/2026/AT-TS-402,07AAACB2894G1Z1,RECEIVABLE,TATASTEEL,39,2027-01-28,Enterprise Plant 5G Private Network
+INV/2026/AT-BF-403,07AAACB2894G1Z1,RECEIVABLE,BHARATFRG,27,2027-01-30,Factory IoT Telemetry Connectivity

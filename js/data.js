@@ -365,11 +365,12 @@
     },
     getInitialState: function () {
       return {
-        version: "0.2.0",
+        version: "0.4.0",
         companies: JSON.parse(JSON.stringify(INITIAL_COMPANIES)),
         invoices: JSON.parse(JSON.stringify(INITIAL_INVOICES)),
         proposals: [],
-        settlements: []
+        settlements: [],
+        bridgeLoans: []
       };
     }
   };

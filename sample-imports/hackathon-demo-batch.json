@@ -1,0 +1,52 @@
+{
+  "batchName": "Hackathon Live Demo — Wipro & Adani Ports Onboarding + New Cycle",
+  "companies": [
+    {
+      "id": "WIPRO",
+      "name": "Wipro Enterprises Ltd",
+      "shortName": "Wipro",
+      "gstin": "29AAACW0387R1Z2",
+      "sector": "IT & Enterprise",
+      "city": "Bengaluru",
+      "contactEmail": "treasury@wipro.com"
+    },
+    {
+      "id": "ADANIPORT",
+      "name": "Adani Ports & SEZ Ltd",
+      "shortName": "Adani Ports",
+      "gstin": "24AAACA3862L1Z7",
+      "sector": "Logistics",
+      "city": "Ahmedabad",
+      "contactEmail": "finance@adaniports.com"
+    }
+  ],
+  "invoices": [
+    {
+      "invoiceNumber": "INV/2026/WP-AP-701",
+      "taxNumber": "29AAACW0387R1Z2",
+      "fromId": "WIPRO",
+      "toId": "ADANIPORT",
+      "amount": 60,
+      "dueDate": "2027-01-30",
+      "description": "Port Automation & Container Yard Logistics"
+    },
+    {
+      "invoiceNumber": "INV/2026/AP-AT-702",
+      "taxNumber": "24AAACA3862L1Z7",
+      "fromId": "ADANIPORT",
+      "toId": "AIRTEL",
+      "amount": 52,
+      "dueDate": "2027-01-30",
+      "description": "Subsea Cable Landing & Port 5G Backbone"
+    },
+    {
+      "invoiceNumber": "INV/2026/AT-WP-703",
+      "taxNumber": "07AAACB2894G1Z1",
+      "fromId": "AIRTEL",
+      "toId": "WIPRO",
+      "amount": 45,
+      "dueDate": "2027-01-30",
+      "description": "Cloud Billing & Core Network Modernization"
+    }
+  ]
+}

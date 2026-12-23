@@ -1,4 +1,4 @@
--- ClearLoop v0.3.0 — Cloud Supabase (PostgreSQL) Schema
+-- ClearLoop v0.4.0 — Cloud Supabase (PostgreSQL) Schema
 -- Paste and run this in Supabase Dashboard -> SQL Editor -> New Query.
 
 CREATE TABLE IF NOT EXISTS public.companies (
@@ -41,26 +41,45 @@ CREATE TABLE IF NOT EXISTS public.proposals (
 CREATE TABLE IF NOT EXISTS public.settlements (
   id TEXT PRIMARY KEY,
   proposal_id TEXT,
+  settlement_type TEXT NOT NULL DEFAULT 'CYCLE',
   cycle_nodes JSONB NOT NULL,
   hop_count INTEGER NOT NULL,
   cleared_per_edge NUMERIC(12, 2) NOT NULL,
   gross_debt_cleared NUMERIC(12, 2) NOT NULL,
   affected_invoices JSONB NOT NULL DEFAULT '[]'::jsonb,
   invariance_verified BOOLEAN NOT NULL DEFAULT TRUE,
+  clearing_window TEXT DEFAULT '',
   timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Hackathon Demo RLS Policies (open anon access for rapid live demo; restrict with Auth JWT in production)
+CREATE TABLE IF NOT EXISTS public.bridge_loans (
+  id TEXT PRIMARY KEY,
+  nbfc_partner TEXT NOT NULL,
+  borrower_id TEXT NOT NULL,
+  escrow_recipient_id TEXT NOT NULL,
+  chain_nodes JSONB NOT NULL,
+  hop_count INTEGER NOT NULL,
+  loan_amount NUMERIC(12, 2) NOT NULL,
+  gross_debt_cleared NUMERIC(12, 2) NOT NULL,
+  capital_multiplier NUMERIC(6, 2) NOT NULL,
+  interest_rate_pct NUMERIC(5, 2) NOT NULL,
+  origination_commission NUMERIC(12, 2) NOT NULL,
+  clearing_window TEXT DEFAULT '',
+  timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Hackathon Demo RLS Policies
 ALTER TABLE public.companies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.invoices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.proposals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.settlements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bridge_loans ENABLE ROW LEVEL SECURITY;
 
 DO $$
 DECLARE
   tbl TEXT;
 BEGIN
-  FOREACH tbl IN ARRAY ARRAY['companies', 'invoices', 'proposals', 'settlements']
+  FOREACH tbl IN ARRAY ARRAY['companies', 'invoices', 'proposals', 'settlements', 'bridge_loans']
   LOOP
     EXECUTE format('DROP POLICY IF EXISTS "demo_all_%s" ON public.%I', tbl, tbl);
     EXECUTE format('CREATE POLICY "demo_all_%s" ON public.%I FOR ALL USING (true) WITH CHECK (true)', tbl, tbl);
