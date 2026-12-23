@@ -1,6 +1,6 @@
 # ClearLoop — B2B Multilateral Clearinghouse, NBFC Bridge & AI Credit Engine
 
-**Version:** `0.6.1`  
+**Version:** `0.6.4`  
 **Domain:** B2B FinTech · Multilateral Debt Netting · NBFC LSP · Indian GSTIN Verification · AI Credit Bureau  
 
 ClearLoop unlocks trapped B2B working capital using a **3-Layer Clearing & Credit Architecture** backed by a **3-Tier AI Risk & Underwriting Engine**:
@@ -10,7 +10,7 @@ ClearLoop unlocks trapped B2B working capital using a **3-Layer Clearing & Credi
 
 ---
 
-## What's New in v0.6.1
+## What's New in v0.6.4
 
 - **3-Tier AI Failover Backend (`backend/ai_engine.py` + `api/ai.js`):**
   - **Tier 1:** Google Gemini (`gemini-2.5-flash` via AI Studio) — Multimodal Vision (PDF/Image invoice & balance sheet OCR) + structured JSON.

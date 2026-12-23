@@ -45,21 +45,30 @@ SEED_INVOICES: list[dict[str, Any]] = [
 ]
 
 
-def load_dotenv(env_path: Path | None = None) -> None:
+def load_dotenv(env_path: Path | None = None, override: bool = False) -> bool:
     path = env_path or (ROOT_DIR / ".env")
     if not path.exists():
-        return
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        return False
+    for raw_line in path.read_text(encoding="utf-8-sig").splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
+        if line.startswith("export "):
+            line = line[7:].strip()
         key, val = line.split("=", 1)
-        os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
+        k = key.strip()
+        v = val.strip().strip('"').strip("'")
+        if not k or not v:
+            continue
+        if override or not os.environ.get(k):
+            os.environ[k] = v
+    return True
 
 
 class SQLiteStore:
     def __init__(self, db_path: str | Path | None = None) -> None:
-        self.db_path = Path(db_path or os.environ.get("SQLITE_PATH") or DEFAULT_SQLITE_PATH)
+        raw_path = Path(db_path or os.environ.get("SQLITE_PATH") or DEFAULT_SQLITE_PATH)
+        self.db_path = raw_path.resolve() if raw_path.is_absolute() else (ROOT_DIR / raw_path).resolve()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
         self._seed_if_empty()
@@ -344,10 +353,18 @@ class SupabaseStore:
 
 
 def create_store(sqlite_path: str | Path | None = None) -> SQLiteStore | SupabaseStore:
-    load_dotenv()
+    load_dotenv(ROOT_DIR / ".env.local")
+    load_dotenv(ROOT_DIR / ".env")
     backend = os.environ.get("DB_BACKEND", "sqlite").strip().lower()
+    project_id = os.environ.get("SUPABASE_PROJECT_ID", "").strip()
     supa_url = os.environ.get("SUPABASE_URL", "").strip()
-    supa_key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+    if not supa_url and project_id:
+        supa_url = f"https://{project_id}.supabase.co"
+    # Prefer SUPABASE_SECRET_KEY on server backend, fallback to SUPABASE_ANON_KEY
+    supa_key = (
+        os.environ.get("SUPABASE_SECRET_KEY", "").strip()
+        or os.environ.get("SUPABASE_ANON_KEY", "").strip()
+    )
     if backend == "supabase" and supa_url and supa_key and "your-project-ref" not in supa_url:
         return SupabaseStore(supa_url, supa_key)
     return SQLiteStore(sqlite_path)

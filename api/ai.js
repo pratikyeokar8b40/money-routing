@@ -97,7 +97,8 @@ module.exports = async (req, res) => {
       gemini: Boolean(process.env.GEMINI_API_KEY),
       groq: Boolean(process.env.GROQ_API_KEY),
       openrouter: Boolean(process.env.OPENROUTER_API_KEY),
-      gstApi: Boolean(process.env.GST_API_KEY)
+      setu: Boolean(process.env.SETU_CLIENT_ID && process.env.SETU_CLIENT_SECRET),
+      gstApi: Boolean((process.env.SETU_CLIENT_ID && process.env.SETU_CLIENT_SECRET) || process.env.GST_API_KEY)
     });
   }
   const body = req.body || {};

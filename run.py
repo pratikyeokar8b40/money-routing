@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ClearLoop v0.6.1 — One-Click Local Live Demo Launcher.
+"""ClearLoop v0.6.4 — One-Click Local Live Demo Launcher.
 
 Usage:
     python3 run.py              # Init DB, start live server, auto-open browser
@@ -59,7 +59,7 @@ def run_tests() -> int:
 def main() -> None:
     load_dotenv(ROOT_DIR / ".env.local")
     load_dotenv(ROOT_DIR / ".env")
-    parser = argparse.ArgumentParser(description="ClearLoop v0.6.1 One-Click Live Demo Runner")
+    parser = argparse.ArgumentParser(description="ClearLoop v0.6.4 One-Click Live Demo Runner")
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")), help="Preferred port (default: 8000)")
     parser.add_argument("--no-browser", action="store_true", help="Do not auto-open the web browser")
     parser.add_argument("--reset", action="store_true", help="Reset database to initial 10-company demo pool before launch")
@@ -74,7 +74,14 @@ def main() -> None:
         store.reset_demo()
 
     version = (ROOT_DIR / "VERSION").read_text(encoding="utf-8").strip()
-    backend_label = "Cloud Supabase (PostgreSQL)" if store.__class__.__name__ == "SupabaseStore" else f"Local SQLite ({store.db_path.relative_to(ROOT_DIR)})"
+    if store.__class__.__name__ == "SupabaseStore":
+        backend_label = "Cloud Supabase (PostgreSQL)"
+    else:
+        try:
+            rel_db = store.db_path.resolve().relative_to(ROOT_DIR.resolve())
+        except ValueError:
+            rel_db = store.db_path
+        backend_label = f"Local SQLite ({rel_db})"
     port = find_open_port(args.port)
     lan_ip = get_lan_ip()
     local_url = f"http://localhost:{port}"

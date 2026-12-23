@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClearLoop v0.6.1 — B2B Clearinghouse, NBFC Bridge &amp; Credit Bureau</title>
+  <title>ClearLoop v0.6.4 — B2B Clearinghouse, NBFC Bridge &amp; Credit Bureau</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=0.6.1" />
+  <link rel="stylesheet" href="css/styles.css?v=0.6.4" />
 </head>
 <body>
   <div id="app-layout" class="app-layout">
@@ -27,7 +27,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">ClearLoop <span class="version-pill">v0.6.1</span></div>
+          <div class="brand-title">ClearLoop <span class="version-pill">v0.6.4</span></div>
         </div>
       </div>
 
@@ -643,7 +643,7 @@
         </main>
 
         <!-- =========================================================
-             VIEW 4: AI RISK, VERIFIER & NBFC CREDIT UNDERWRITER (v0.6.1)
+             VIEW 4: AI RISK, VERIFIER & NBFC CREDIT UNDERWRITER (v0.6.4)
         ========================================================== -->
         <main id="view-ai" class="view">
           <section class="ai-studio-grid">
@@ -769,13 +769,13 @@
         </div>
         <p class="panel-sub">
           Database credentials are managed strictly via <code>.env.local</code> (never entered in the browser).
-          See <code>.env.example</code> to switch between <strong>Local SQLite</strong> (<code>DB_BACKEND=sqlite</code>) and <strong>Cloud Supabase</strong> (<code>DB_BACKEND=supabase</code> + <code>SUPABASE_URL</code> + <code>SUPABASE_ANON_KEY</code>), then restart <code>python run.py</code>.
+          See <code>.env.example</code> to switch between <strong>Local SQLite</strong> (<code>DB_BACKEND=sqlite</code>) and <strong>Cloud Supabase</strong> (<code>DB_BACKEND=supabase</code> + <code>SUPABASE_PROJECT_ID</code> + <code>SUPABASE_SECRET_KEY</code> / <code>SUPABASE_ANON_KEY</code>), then restart <code>python run.py</code>.
         </p>
       </div>
     </div>
   </div>
 
-  <!-- Read-Only 3-Tier AI Engine Status Modal (v0.6.1) -->
+  <!-- Read-Only 3-Tier AI Engine Status Modal (v0.6.4) -->
   <div id="ai-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
     <div class="modal-card" style="max-width:540px">
       <div class="modal-header">
@@ -785,17 +785,17 @@
       <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
         <div id="ai-tier-status-list" style="display:flex;flex-direction:column;gap:6px"></div>
         <p class="panel-sub">
-          API keys are never entered in the dashboard. Copy <code>.env.example</code> to <code>.env.local</code>, add your <code>GEMINI_API_KEY</code>, <code>GROQ_API_KEY</code>, <code>OPENROUTER_API_KEY</code>, or <code>GST_API_KEY</code>, and restart <code>python run.py</code>.
+          API keys are never entered in the dashboard. Copy <code>.env.example</code> to <code>.env.local</code>, add your <code>GEMINI_API_KEY</code>, <code>GROQ_API_KEY</code>, <code>OPENROUTER_API_KEY</code>, or <code>SETU_CLIENT_ID</code> / <code>SETU_CLIENT_SECRET</code>, and restart <code>python run.py</code>.
         </p>
       </div>
     </div>
   </div>
 
-  <script src="js/data.js?v=0.6.1"></script>
-  <script src="js/ai-client.js?v=0.6.1"></script>
-  <script src="js/netting-engine.js?v=0.6.1"></script>
-  <script src="js/storage.js?v=0.6.1"></script>
-  <script src="js/graph.js?v=0.6.1"></script>
-  <script src="js/app.js?v=0.6.1"></script>
+  <script src="js/data.js?v=0.6.4"></script>
+  <script src="js/ai-client.js?v=0.6.4"></script>
+  <script src="js/netting-engine.js?v=0.6.4"></script>
+  <script src="js/storage.js?v=0.6.4"></script>
+  <script src="js/graph.js?v=0.6.4"></script>
+  <script src="js/app.js?v=0.6.4"></script>
 </body>
 </html>

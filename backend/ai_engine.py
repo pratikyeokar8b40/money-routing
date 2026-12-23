@@ -7,7 +7,10 @@ import os
 import re
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
 
 # Official Indian GST State Codes (01-38)
 GST_STATE_CODES: dict[str, str] = {
@@ -56,20 +59,54 @@ def set_runtime_keys(keys: dict[str, str]) -> dict[str, bool]:
     return get_ai_status()
 
 
+def _reload_env_files() -> list[str]:
+    """Hot-reload .env and .env.local (UTF-8 BOM safe; .env.local wins over .env)."""
+    found: list[str] = []
+    for fname in (".env", ".env.local"):
+        p = ROOT_DIR / fname
+        if not p.exists():
+            continue
+        found.append(fname)
+        try:
+            for raw_line in p.read_text(encoding="utf-8-sig").splitlines():
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                if line.startswith("export "):
+                    line = line[7:].strip()
+                k, v = line.split("=", 1)
+                k = k.strip()
+                v = v.strip().strip('"').strip("'")
+                if k and v:
+                    os.environ[k] = v
+        except Exception:
+            pass
+    return found
+
+
 def _get_key(name: str) -> str:
+    _reload_env_files()
     return (_RUNTIME_KEYS.get(name) or os.environ.get(name) or "").strip()
 
 
 def get_ai_status() -> dict[str, Any]:
+    found = _reload_env_files()
+    g = bool(os.environ.get("GEMINI_API_KEY", "").strip() or _RUNTIME_KEYS.get("GEMINI_API_KEY"))
+    q = bool(os.environ.get("GROQ_API_KEY", "").strip() or _RUNTIME_KEYS.get("GROQ_API_KEY"))
+    o = bool(os.environ.get("OPENROUTER_API_KEY", "").strip() or _RUNTIME_KEYS.get("OPENROUTER_API_KEY"))
+    setu = bool(os.environ.get("SETU_CLIENT_ID", "").strip() and os.environ.get("SETU_CLIENT_SECRET", "").strip())
+    gst = bool(setu or os.environ.get("GST_API_KEY", "").strip())
     return {
-        "gemini": bool(_get_key("GEMINI_API_KEY")),
-        "groq": bool(_get_key("GROQ_API_KEY")),
-        "openrouter": bool(_get_key("OPENROUTER_API_KEY")),
-        "gstApi": bool(_get_key("GST_API_KEY")),
+        "gemini": g,
+        "groq": q,
+        "openrouter": o,
+        "setu": setu,
+        "gstApi": gst,
+        "envFilesFound": found,
         "activeTier": (
-            "Tier 1: Google Gemini" if _get_key("GEMINI_API_KEY")
-            else "Tier 2: Groq" if _get_key("GROQ_API_KEY")
-            else "Tier 3: OpenRouter" if _get_key("OPENROUTER_API_KEY")
+            "Tier 1: Google Gemini" if g
+            else "Tier 2: Groq" if q
+            else "Tier 3: OpenRouter" if o
             else "Offline Deterministic Engine"
         ),
     }

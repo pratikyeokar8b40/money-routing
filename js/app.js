@@ -1,4 +1,4 @@
-/* ClearLoop v0.6.1 — Full Controller: Payday Clearing, NBFC Bridge Chains, B2B Credit Bureau & Economics */
+/* ClearLoop v0.6.3 — Full Controller: Payday Clearing, NBFC Bridge Chains, B2B Credit Bureau & Economics */
 (function (global) {
   "use strict";
 
@@ -647,7 +647,8 @@
         "<div class='ai-tier-row'><span><strong>Tier 1:</strong> Google Gemini (Vision + Text)</span><span class='badge " + (st.gemini ? "badge-settled" : "badge-partial") + "'>" + (st.gemini ? "Active" : "Not Set") + "</span></div>" +
         "<div class='ai-tier-row'><span><strong>Tier 2:</strong> Groq (Fast Text + Whisper)</span><span class='badge " + (st.groq ? "badge-settled" : "badge-partial") + "'>" + (st.groq ? "Active" : "Not Set") + "</span></div>" +
         "<div class='ai-tier-row'><span><strong>Tier 3:</strong> OpenRouter (Backup)</span><span class='badge " + (st.openrouter ? "badge-settled" : "badge-partial") + "'>" + (st.openrouter ? "Active" : "Not Set") + "</span></div>" +
-        "<div class='ai-tier-row'><span><strong>GST / MCA Sandbox API</strong></span><span class='badge " + (st.gstApi ? "badge-settled" : "badge-open") + "'>" + (st.gstApi ? "Active" : "Offline Mod-36") + "</span></div>";
+        "<div class='ai-tier-row'><span><strong>Setu Verification API (GST / AA)</strong></span><span class='badge " + (st.gstApi ? "badge-settled" : "badge-open") + "'>" + (st.gstApi ? "Active" : "Offline Mod-36") + "</span></div>" +
+        "<div class='ai-tier-row'><span><strong>Env File Detected</strong></span><span class='badge " + ((st.envFilesFound && st.envFilesFound.length) ? "badge-settled" : "badge-rejected") + "'>" + ((st.envFilesFound && st.envFilesFound.length) ? st.envFilesFound.join(", ") : "None found in project root") + "</span></div>";
     }
   }
 
