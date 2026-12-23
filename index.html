@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClearLoop v0.1.0 — B2B Multilateral Payment & Cycle Clearing</title>
+  <title>ClearLoop v0.3.0 — B2B Multilateral Payment & Cycle Clearing</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -19,7 +19,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">ClearLoop <span class="version-pill">v0.1.0</span></div>
+          <div class="brand-title">ClearLoop <span class="version-pill">v0.3.0</span></div>
           <div class="brand-subtitle">B2B Multilateral Debt Netting &amp; Liquidity Clearinghouse</div>
         </div>
       </div>
@@ -29,14 +29,17 @@
           Admin Clearinghouse
         </button>
         <button class="nav-tab" data-view="client" role="tab" aria-selected="false">
-          Client Portal
+          Client Portal <span id="nav-pending-badge" class="nav-badge hidden">0</span>
         </button>
         <button class="nav-tab" data-view="register" role="tab" aria-selected="false">
           + Register Company
         </button>
       </nav>
 
-      <div class="topbar-actions">
+      <div class="topbar-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button id="btn-db-config" class="btn btn-ghost btn-sm" title="Configure Cloud Supabase or view active database">
+          <span id="db-mode-label">DB: Connecting...</span>
+        </button>
         <button id="btn-reset-demo" class="btn btn-ghost btn-sm" title="Restore the initial 10-company demo pool">
           Reset Demo Data
         </button>
@@ -50,7 +53,6 @@
          VIEW 1: ADMIN CLEARINGHOUSE DASHBOARD
     ========================================================== -->
     <main id="view-admin" class="view active">
-      <!-- KPI Strip -->
       <section class="kpi-grid" aria-label="Network Metrics">
         <div class="kpi-card">
           <div class="kpi-label">Registered B2B Pool</div>
@@ -74,9 +76,39 @@
         </div>
       </section>
 
-      <!-- Graph + Cycle Engine Split -->
+      <section class="panel impact-panel">
+        <div class="impact-top">
+          <div>
+            <h2>Working Capital &amp; Liquidity Impact</h2>
+            <p class="panel-sub">Real-time reduction in gross B2B payables without bank transfers · Interest savings modeled at 12% p.a. / 60-day DSO</p>
+          </div>
+          <div class="impact-stats">
+            <div class="impact-stat">
+              <span class="impact-stat-label">Debt Extinguished</span>
+              <strong id="impact-pct" class="text-emerald">0.0%</strong>
+            </div>
+            <div class="impact-stat">
+              <span class="impact-stat-label">Est. Credit Interest Saved</span>
+              <strong id="impact-interest" class="text-emerald">₹0.0 L</strong>
+            </div>
+            <div class="impact-stat">
+              <span class="impact-stat-label">Potential Savings (If Cleared)</span>
+              <strong id="impact-potential">₹0.0 L</strong>
+            </div>
+          </div>
+        </div>
+        <div class="progress-track" aria-label="Cleared debt progress">
+          <div id="impact-bar-cleared" class="progress-fill-cleared" style="width: 0%"></div>
+          <div id="impact-bar-clearable" class="progress-fill-clearable" style="width: 0%"></div>
+        </div>
+        <div class="progress-legend">
+          <span><i class="dot dot-cycle"></i> Already Cleared</span>
+          <span><i class="dot dot-node"></i> Clearable Now in Active Loops</span>
+          <span><i class="dot dot-edge"></i> Non-Cyclic Residual Dues</span>
+        </div>
+      </section>
+
       <section class="admin-workspace">
-        <!-- Left: Interactive Dependency Graph -->
         <div class="panel graph-panel">
           <div class="panel-header">
             <div>
@@ -99,12 +131,11 @@
           </div>
         </div>
 
-        <!-- Right: Detected Cycles & Auto-Clearing -->
         <div class="panel cycles-panel">
           <div class="panel-header">
             <div>
               <h2>Detected Payment Cycles</h2>
-              <p class="panel-sub">Zero-cash multilateral set-off opportunities</p>
+              <p class="panel-sub">Propose for multi-party consent or settle instantly</p>
             </div>
             <button id="btn-auto-clear" class="btn btn-primary btn-sm">
               Auto-Clear All
@@ -114,7 +145,16 @@
         </div>
       </section>
 
-      <!-- Bottom Split: Company Pool Balances + Settlement Audit Ledger -->
+      <section class="panel" id="proposals-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Multi-Party Consent Queue</h2>
+            <p class="panel-sub">Proposed cycle rotations awaiting treasury sign-off from each participating company</p>
+          </div>
+        </div>
+        <div id="admin-proposals-list" class="proposals-grid"></div>
+      </section>
+
       <section class="admin-bottom-grid">
         <div class="panel">
           <div class="panel-header">
@@ -144,7 +184,7 @@
           <div class="panel-header">
             <div>
               <h2>Multilateral Settlement Ledger</h2>
-              <p class="panel-sub">Executed zero-cash cycle rotations with invariance verification</p>
+              <p class="panel-sub">Executed zero-cash rotations with downloadable Set-Off Certificates</p>
             </div>
           </div>
           <div id="settlement-ledger" class="ledger-list"></div>
@@ -153,7 +193,7 @@
     </main>
 
     <!-- =========================================================
-         VIEW 2: CLIENT PORTAL (E.G., AIRTEL / ULTRATECH)
+         VIEW 2: CLIENT PORTAL
     ========================================================== -->
     <main id="view-client" class="view">
       <section class="client-header-bar panel">
@@ -164,7 +204,6 @@
         <div class="client-meta" id="client-meta-strip"></div>
       </section>
 
-      <!-- Client KPIs -->
       <section class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">Expected Receivables</div>
@@ -188,64 +227,90 @@
         </div>
       </section>
 
+      <section class="panel" id="client-proposals-section">
+        <div class="panel-header">
+          <div>
+            <h2>Pending Cycle Settlement Approvals</h2>
+            <p class="panel-sub">Review and digitally approve zero-cash multilateral set-offs proposed by the Clearinghouse</p>
+          </div>
+        </div>
+        <div id="client-proposals-list" class="proposals-grid"></div>
+      </section>
+
       <section class="client-workspace">
-        <!-- File a Bill / Invoice Form -->
-        <div class="panel">
-          <div class="panel-header">
-            <div>
-              <h2>File Bill / Invoice</h2>
-              <p class="panel-sub">Register a payable or expected receivable into the live netting graph</p>
+        <div class="client-forms-col">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>File Bill / Invoice</h2>
+                <p class="panel-sub">Register a payable or expected receivable into the live netting graph</p>
+              </div>
+            </div>
+            <form id="invoice-form" class="form-stack">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="field-label" for="inv-direction">Entry Type</label>
+                  <select id="inv-direction" class="select-input" required>
+                    <option value="PAYABLE">Payable — We owe Counterparty</option>
+                    <option value="RECEIVABLE">Receivable — Expected Payment From Counterparty</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="field-label" for="inv-counterparty">Counterparty Company</label>
+                  <select id="inv-counterparty" class="select-input" required></select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="field-label" for="inv-number">Invoice Number</label>
+                  <input id="inv-number" type="text" class="text-input" placeholder="e.g. INV/2026/AT-904" required />
+                </div>
+                <div class="form-group">
+                  <label class="field-label" for="inv-tax">Tax Number (GSTIN)</label>
+                  <input id="inv-tax" type="text" class="text-input" placeholder="15-char GSTIN" required />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="field-label" for="inv-amount">Amount (₹ Lakhs)</label>
+                  <input id="inv-amount" type="number" step="0.5" min="1" class="text-input" placeholder="e.g. 25" required />
+                </div>
+                <div class="form-group">
+                  <label class="field-label" for="inv-due">Due Date</label>
+                  <input id="inv-due" type="date" class="text-input" required />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="field-label" for="inv-desc">Bill Description / PO Reference</label>
+                <input id="inv-desc" type="text" class="text-input" placeholder="e.g. Q4 Bulk Cement Supply / Leased Fiber Lines" />
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-full">
+                Submit Invoice to Clearing Pool
+              </button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Bulk CSV / ERP Import</h2>
+                <p class="panel-sub">Upload Tally/SAP invoice CSVs or inject a sample ERP batch</p>
+              </div>
+            </div>
+            <div class="csv-dropzone">
+              <input id="csv-file-input" type="file" accept=".csv,text/csv" class="file-input" />
+              <div class="csv-actions">
+                <button id="btn-download-csv-template" type="button" class="btn btn-ghost btn-sm">Download Template</button>
+                <button id="btn-load-sample-csv" type="button" class="btn btn-emerald btn-sm">Load Sample ERP Batch</button>
+              </div>
             </div>
           </div>
-          <form id="invoice-form" class="form-stack">
-            <div class="form-row">
-              <div class="form-group">
-                <label class="field-label" for="inv-direction">Entry Type</label>
-                <select id="inv-direction" class="select-input" required>
-                  <option value="PAYABLE">Payable — We owe Counterparty</option>
-                  <option value="RECEIVABLE">Receivable — Expected Payment From Counterparty</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="inv-counterparty">Counterparty Company</label>
-                <select id="inv-counterparty" class="select-input" required></select>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label class="field-label" for="inv-number">Invoice Number</label>
-                <input id="inv-number" type="text" class="text-input" placeholder="e.g. INV/2026/AT-904" required />
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="inv-tax">Tax Number (GSTIN)</label>
-                <input id="inv-tax" type="text" class="text-input" placeholder="15-char GSTIN" required />
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label class="field-label" for="inv-amount">Amount (₹ Lakhs)</label>
-                <input id="inv-amount" type="number" step="0.5" min="1" class="text-input" placeholder="e.g. 25" required />
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="inv-due">Due Date</label>
-                <input id="inv-due" type="date" class="text-input" required />
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="field-label" for="inv-desc">Bill Description / PO Reference</label>
-              <input id="inv-desc" type="text" class="text-input" placeholder="e.g. Q4 Bulk Cement Supply / Leased Fiber Lines" />
-            </div>
-
-            <button type="submit" class="btn btn-primary btn-full">
-              Submit Invoice to Clearing Pool
-            </button>
-          </form>
         </div>
 
-        <!-- Client Receivables & Payables Tables -->
         <div class="client-tables-col">
           <div class="panel">
             <div class="panel-header">
@@ -375,9 +440,54 @@
     </main>
   </div>
 
-  <!-- Classic script loading ensures zero CORS issues on both file:// and http:// -->
+  <!-- Set-Off Certificate Modal -->
+  <div id="cert-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="cert-modal-title">Multilateral Set-Off Certificate</h2>
+        <div class="modal-actions">
+          <button id="btn-download-cert" class="btn btn-emerald btn-sm">Download HTML Certificate</button>
+          <button id="btn-close-cert" class="btn btn-ghost btn-sm">Close</button>
+        </div>
+      </div>
+      <div id="cert-preview-body" class="cert-preview-body"></div>
+    </div>
+  </div>
+
+  <!-- Cloud Supabase / Database Settings Modal (New in v0.3.0) -->
+  <div id="db-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="db-modal-title">
+    <div class="modal-card" style="max-width:540px">
+      <div class="modal-header">
+        <h2 id="db-modal-title">Database &amp; Cloud Supabase Settings</h2>
+        <button id="btn-close-db" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <div style="padding:18px;display:flex;flex-direction:column;gap:14px">
+        <p class="panel-sub">
+          Running locally via <code>python3 run.py</code> automatically persists to <strong>Local SQLite</strong> (<code>data/clearloop.db</code>).
+          To sync live across Vercel or multiple devices, paste your <strong>Supabase Project URL</strong> and <strong>Anon Key</strong> below (after running <code>supabase/schema.sql</code>).
+        </p>
+        <form id="supabase-form" class="form-stack">
+          <div class="form-group">
+            <label class="field-label" for="supa-url">Supabase Project URL</label>
+            <input id="supa-url" type="url" class="text-input" placeholder="https://xxxxx.supabase.co" />
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="supa-key">Supabase Anon Public Key</label>
+            <input id="supa-key" type="password" class="text-input" placeholder="eyJhbGciOiJIUzI1NiIs..." />
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button id="btn-clear-supa" type="button" class="btn btn-rose btn-sm">Disconnect Cloud</button>
+            <button type="submit" class="btn btn-emerald btn-sm">Connect &amp; Sync Supabase</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic script loading ensures zero CORS issues on file://, run.py, and Vercel -->
   <script src="js/data.js"></script>
   <script src="js/netting-engine.js"></script>
+  <script src="js/storage.js"></script>
   <script src="js/graph.js"></script>
   <script src="js/app.js"></script>
 </body>

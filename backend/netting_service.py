@@ -1,11 +1,12 @@
-"""ClearLoop v0.1.0 — Python Multilateral Debt Netting Service.
+"""ClearLoop v0.2.0 — Python Multilateral Debt Netting Service.
 
-Mirrors js/netting-engine.js so the same clearing logic can run server-side
-(FastAPI, Django, or stdlib HTTP server) with strict net-position invariance.
+Mirrors js/netting-engine.js including working capital savings and CSV ingestion.
 """
 
 from __future__ import annotations
 
+import csv
+import io
 from collections import defaultdict
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -19,7 +20,6 @@ def round2(value: float) -> float:
 
 
 def build_graph(invoices: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
-    """Aggregate open invoice remaining amounts into a weighted directed graph."""
     adj: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
     for inv in invoices:
         rem = round2(inv.get("remainingAmount", 0.0))
@@ -34,7 +34,6 @@ def build_graph(invoices: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
 def compute_company_balances(
     companies: list[dict[str, Any]], invoices: list[dict[str, Any]]
 ) -> dict[str, dict[str, float]]:
-    """Compute receivables, payables, and net position per company."""
     balances: dict[str, dict[str, float]] = {
         c["id"]: {
             "receivables": 0.0,
@@ -69,7 +68,6 @@ def compute_company_balances(
 def find_cycles(
     invoices: list[dict[str, Any]], max_depth: int = 6
 ) -> list[dict[str, Any]]:
-    """Find canonical elementary payment cycles sorted descending by gross debt cleared."""
     adj = build_graph(invoices)
     nodes = sorted(adj.keys())
     rank = {n: idx for idx, n in enumerate(nodes)}
@@ -124,8 +122,8 @@ def settle_cycle(
     companies: list[dict[str, Any]],
     invoices: list[dict[str, Any]],
     cycle_nodes: list[str],
+    proposal_id: str | None = None,
 ) -> dict[str, Any]:
-    """Execute zero-cash multilateral netting along cycle_nodes (mutates invoices in-place)."""
     if len(cycle_nodes) < 2:
         raise ValueError("Cycle must include at least 2 companies.")
 
@@ -184,6 +182,7 @@ def settle_cycle(
     )
 
     return {
+        "proposalId": proposal_id,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "cycleNodes": list(cycle_nodes),
         "hopCount": len(cycle_nodes),
@@ -199,7 +198,6 @@ def auto_clear_all(
     invoices: list[dict[str, Any]],
     max_iterations: int = 30,
 ) -> list[dict[str, Any]]:
-    """Iteratively clear highest-impact cycles until no elementary cycles remain."""
     settlements: list[dict[str, Any]] = []
     for _ in range(max_iterations):
         cycles = find_cycles(invoices)
@@ -209,10 +207,87 @@ def auto_clear_all(
     return settlements
 
 
+def compute_working_capital_impact(
+    open_gross: float,
+    clearable_gross: float,
+    cleared_total: float,
+    annual_rate: float = 0.12,
+    dso_days: int = 60,
+) -> dict[str, float]:
+    original_total = round2(open_gross + cleared_total)
+    cleared_pct = round2((cleared_total / original_total) * 100) if original_total > EPS else 0.0
+    clearable_pct = round2((clearable_gross / original_total) * 100) if original_total > EPS else 0.0
+    factor = annual_rate * (dso_days / 365.0)
+    return {
+        "originalTotal": original_total,
+        "clearedPct": min(100.0, cleared_pct),
+        "clearablePct": min(round2(100.0 - cleared_pct), clearable_pct),
+        "interestSaved": round2(cleared_total * factor),
+        "potentialInterestSavings": round2((cleared_total + clearable_gross) * factor),
+    }
+
+
+def parse_invoice_csv(
+    csv_text: str, active_client_id: str, companies: list[dict[str, Any]]
+) -> dict[str, Any]:
+    valid_ids = {c["id"] for c in companies}
+    reader = csv.reader(io.StringIO(csv_text.strip()))
+    invoices: list[dict[str, Any]] = []
+    errors: list[str] = []
+
+    for idx, row in enumerate(reader, start=1):
+        if not row:
+            continue
+        if idx == 1 and row[0].strip().lower() == "invoicenumber":
+            continue
+        if len(row) < 5:
+            errors.append(f"Row {idx}: expected at least 5 columns.")
+            continue
+
+        inv_num = row[0].strip()
+        tax_num = row[1].strip().upper()
+        direction = row[2].strip().upper()
+        cp_id = row[3].strip().upper()
+        try:
+            amount = round2(float(row[4].strip()))
+        except ValueError:
+            errors.append(f"Row {idx}: invalid amount.")
+            continue
+
+        if cp_id not in valid_ids or cp_id == active_client_id:
+            errors.append(f"Row {idx}: invalid counterparty '{cp_id}'.")
+            continue
+        if amount <= 0:
+            errors.append(f"Row {idx}: amount must be positive.")
+            continue
+
+        due_date = row[5].strip() if len(row) > 5 else "2027-02-01"
+        desc = row[6].strip() if len(row) > 6 else "CSV Bulk Imported Invoice"
+        from_id = cp_id if direction == "RECEIVABLE" else active_client_id
+        to_id = active_client_id if direction == "RECEIVABLE" else cp_id
+
+        invoices.append(
+            {
+                "id": f"INV-CSV-{idx}",
+                "invoiceNumber": inv_num,
+                "taxNumber": tax_num,
+                "fromId": from_id,
+                "toId": to_id,
+                "originalAmount": amount,
+                "remainingAmount": amount,
+                "dueDate": due_date,
+                "description": desc,
+                "status": "OPEN",
+                "filedBy": active_client_id,
+            }
+        )
+
+    return {"invoices": invoices, "errors": errors}
+
+
 def preview_netting(
     companies: list[dict[str, Any]], invoices: list[dict[str, Any]]
 ) -> dict[str, Any]:
-    """Non-destructive preview of active cycles and maximum auto-clearable debt."""
     clone = deepcopy(invoices)
     active_cycles = find_cycles(clone)
     simulated = auto_clear_all(companies, clone)

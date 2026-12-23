@@ -1,4 +1,4 @@
-/* ClearLoop v0.1.0 — Interactive HTML5 Canvas Directed Payment Graph */
+/* ClearLoop v0.2.0 — Interactive HTML5 Canvas Directed Payment Graph */
 (function (global) {
   "use strict";
 
@@ -11,7 +11,7 @@
     this.companies = [];
     this.edges = [];
     this.balances = {};
-    this.highlightedCycle = null; // array of node IDs
+    this.highlightedCycle = null;
     this.nodePositions = {};
     this.dragNodeId = null;
     this.hoverNodeId = null;
@@ -88,7 +88,6 @@
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.width, this.height);
 
-    // Subtle background grid
     ctx.strokeStyle = "rgba(36, 48, 73, 0.35)";
     ctx.lineWidth = 1;
     for (let x = 0; x < this.width; x += 40) {
@@ -107,7 +106,6 @@
     const hasHighlight = Array.isArray(this.highlightedCycle) && this.highlightedCycle.length >= 2;
     const edgeSet = new Set(this.edges.map((e) => e.fromId + "->" + e.toId));
 
-    // Draw non-highlighted edges first, then highlighted edges on top
     const orderedEdges = this.edges.slice().sort((a, b) => {
       const aHi = this._isEdgeInHighlightedCycle(a.fromId, a.toId) ? 1 : 0;
       const bHi = this._isEdgeInHighlightedCycle(b.fromId, b.toId) ? 1 : 0;
@@ -133,11 +131,6 @@
       const midY = (p1.y + p2.y) / 2 + ny * curveOffset;
 
       const nodeRadius = 25;
-      // Compute tangent near target node for arrowhead placement
-      const tEnd = 0.86;
-      const endX = (1 - tEnd) * (1 - tEnd) * p1.x + 2 * (1 - tEnd) * tEnd * midX + tEnd * tEnd * p2.x;
-      const endY = (1 - tEnd) * (1 - tEnd) * p1.y + 2 * (1 - tEnd) * tEnd * midY + tEnd * tEnd * p2.y;
-
       const angleToEnd = Math.atan2(p2.y - midY, p2.x - midX);
       const arrowTipX = p2.x - Math.cos(angleToEnd) * (nodeRadius + 4);
       const arrowTipY = p2.y - Math.sin(angleToEnd) * (nodeRadius + 4);
@@ -161,7 +154,6 @@
       }
       ctx.stroke();
 
-      // Arrowhead
       const headLen = isHi ? 11 : 8;
       ctx.beginPath();
       ctx.moveTo(arrowTipX, arrowTipY);
@@ -178,7 +170,6 @@
       ctx.fill();
       ctx.restore();
 
-      // Edge amount pill at midpoint of curve
       const labelX = 0.25 * p1.x + 0.5 * midX + 0.25 * p2.x;
       const labelY = 0.25 * p1.y + 0.5 * midY + 0.25 * p2.y;
       const labelText = "₹" + edge.amount.toFixed(0) + "L";
@@ -203,7 +194,6 @@
       }
     });
 
-    // Draw company nodes
     this.companies.forEach((company) => {
       const pos = this.nodePositions[company.id];
       if (!pos) return;
@@ -235,7 +225,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // Node short label
       ctx.save();
       ctx.font = "700 10.5px sans-serif";
       ctx.fillStyle = hasHighlight && !isHi && !isHover ? "#64748b" : "#f8fafc";

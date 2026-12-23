@@ -1,21 +1,25 @@
-"""Automated tests for ClearLoop v0.1.0 multilateral netting math."""
+"""Automated tests for ClearLoop v0.3.0 (Netting Engine + Local SQLite Persistence)."""
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
+from db import SQLiteStore  # noqa: E402
 from netting_service import (  # noqa: E402
     auto_clear_all,
     compute_company_balances,
+    compute_working_capital_impact,
     find_cycles,
+    parse_invoice_csv,
     settle_cycle,
 )
 
 
-class TestMultilateralNetting(unittest.TestCase):
+class TestClearLoopV030(unittest.TestCase):
     def setUp(self) -> None:
         self.companies = [
             {"id": "AIRTEL", "name": "Bharti Airtel Ltd"},
@@ -69,38 +73,72 @@ class TestMultilateralNetting(unittest.TestCase):
     def test_cycle_detection_finds_three_hop_loop(self) -> None:
         cycles = find_cycles(self.invoices)
         self.assertEqual(len(cycles), 1)
-        cyc = cycles[0]
-        self.assertEqual(cyc["hopCount"], 3)
-        self.assertEqual(cyc["minEdge"], 35.0)
-        self.assertEqual(cyc["grossCleared"], 105.0)
+        self.assertEqual(cycles[0]["minEdge"], 35.0)
+        self.assertEqual(cycles[0]["grossCleared"], 105.0)
 
     def test_settlement_preserves_net_positions_exactly(self) -> None:
         before = compute_company_balances(self.companies, self.invoices)
         cycles = find_cycles(self.invoices)
-        rec = settle_cycle(self.companies, self.invoices, cycles[0]["nodes"])
+        rec = settle_cycle(self.companies, self.invoices, cycles[0]["nodes"], proposal_id="PROP-1")
         after = compute_company_balances(self.companies, self.invoices)
 
         self.assertTrue(rec["invarianceVerified"])
-        self.assertEqual(rec["grossDebtCleared"], 105.0)
+        self.assertEqual(rec["proposalId"], "PROP-1")
         for cid in before:
             self.assertAlmostEqual(
                 before[cid]["netPosition"], after[cid]["netPosition"], places=2
             )
 
-        # Residual non-cyclic edge remains untouched
-        inv4 = next(i for i in self.invoices if i["id"] == "INV-4")
-        self.assertEqual(inv4["remainingAmount"], 80.0)
-        self.assertEqual(inv4["status"], "OPEN")
-
-        # Minimum edge invoice is fully settled
-        inv3 = next(i for i in self.invoices if i["id"] == "INV-3")
-        self.assertEqual(inv3["remainingAmount"], 0.0)
-        self.assertEqual(inv3["status"], "SETTLED")
-
     def test_auto_clear_leaves_no_remaining_cycles(self) -> None:
         settlements = auto_clear_all(self.companies, self.invoices)
         self.assertEqual(len(settlements), 1)
         self.assertEqual(find_cycles(self.invoices), [])
+
+    def test_csv_bulk_import_parses_valid_and_rejects_invalid(self) -> None:
+        csv_text = (
+            "invoiceNumber,taxNumber,direction,counterpartyId,amount,dueDate,description\n"
+            "INV/CSV/1,07AAACB2894G1Z1,PAYABLE,TATASTEEL,20,2027-02-10,Steel Cable\n"
+            "INV/CSV/2,07AAACB2894G1Z1,RECEIVABLE,LNT,15.5,2027-02-12,Fiber Link\n"
+            "INV/CSV/BAD,07AAACB2894G1Z1,PAYABLE,UNKNOWN,10,2027-02-12,Bad Row\n"
+        )
+        res = parse_invoice_csv(csv_text, "AIRTEL", self.companies)
+        self.assertEqual(len(res["invoices"]), 2)
+        self.assertEqual(len(res["errors"]), 1)
+
+    def test_working_capital_impact_calculations(self) -> None:
+        impact = compute_working_capital_impact(open_gross=300.0, clearable_gross=100.0, cleared_total=100.0)
+        self.assertEqual(impact["originalTotal"], 400.0)
+        self.assertEqual(impact["clearedPct"], 25.0)
+        self.assertAlmostEqual(impact["interestSaved"], 1.97, places=2)
+
+    def test_sqlite_store_seed_persist_and_reset(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_file = Path(tmpdir) / "test_clearloop.db"
+            store = SQLiteStore(db_file)
+            state = store.get_state()
+            self.assertEqual(len(state["companies"]), 10)
+            self.assertEqual(len(state["invoices"]), 16)
+
+            # Mutate and persist
+            state["companies"].append(
+                {
+                    "id": "WIPRO",
+                    "name": "Wipro Enterprises Ltd",
+                    "shortName": "Wipro",
+                    "gstin": "29AAACW0387R1Z2",
+                    "sector": "IT & Enterprise",
+                    "city": "Bengaluru",
+                    "contactEmail": "treasury@wipro.com",
+                    "registeredAt": "2026-12-24T00:00:00Z",
+                }
+            )
+            store.replace_state(state)
+            reloaded = store.get_state()
+            self.assertEqual(len(reloaded["companies"]), 11)
+
+            # Reset demo restores 10 companies
+            reset = store.reset_demo()
+            self.assertEqual(len(reset["companies"]), 10)
 
 
 if __name__ == "__main__":

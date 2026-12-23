@@ -1,4 +1,4 @@
-/* ClearLoop v0.1.0 — Pre-seeded Indian B2B Clearing Pool */
+/* ClearLoop v0.2.0 — Pre-seeded Indian B2B Clearing Pool + Sample ERP CSV */
 (function (global) {
   "use strict";
 
@@ -313,7 +313,7 @@
       createdAt: "2026-12-20T16:00:00Z"
     },
 
-    // Non-cyclic residual bilateral obligations (demonstrates real-world partial netting)
+    // Residual bilateral obligations
     {
       id: "INV-1015",
       invoiceNumber: "INV/2026/LN-TS-33",
@@ -344,12 +344,31 @@
     }
   ];
 
+  const CSV_TEMPLATE = [
+    "invoiceNumber,taxNumber,direction,counterpartyId,amount,dueDate,description",
+    "INV/2026/ERP-101,07AAACB2894G1Z1,PAYABLE,JIO,24.5,2027-02-10,Interconnect Bandwidth Charges",
+    "INV/2026/ERP-102,07AAACB2894G1Z1,RECEIVABLE,TATASTEEL,29.0,2027-02-14,Plant SD-WAN Managed Network"
+  ].join("\n");
+
   global.ClearLoop.SeedData = {
+    CSV_TEMPLATE: CSV_TEMPLATE,
+    getSampleErpCsvForClient: function (client, companies) {
+      const others = companies.filter((c) => c.id !== client.id);
+      const cp1 = others[0] ? others[0].id : "LNT";
+      const cp2 = others[1] ? others[1].id : "TATASTEEL";
+      const stamp = String(Date.now()).slice(-4);
+      return [
+        "invoiceNumber,taxNumber,direction,counterpartyId,amount,dueDate,description",
+        "INV/2026/ERP-" + stamp + "A," + client.gstin + ",PAYABLE," + cp1 + ",26,2027-02-12,ERP Imported Trade Payable",
+        "INV/2026/ERP-" + stamp + "B," + client.gstin + ",RECEIVABLE," + cp2 + ",31,2027-02-18,ERP Imported Expected Receivable"
+      ].join("\n");
+    },
     getInitialState: function () {
       return {
-        version: "0.1.0",
+        version: "0.2.0",
         companies: JSON.parse(JSON.stringify(INITIAL_COMPANIES)),
         invoices: JSON.parse(JSON.stringify(INITIAL_INVOICES)),
+        proposals: [],
         settlements: []
       };
     }

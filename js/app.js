@@ -1,40 +1,24 @@
-/* ClearLoop v0.1.0 — Application State & UI Controller */
+/* ClearLoop v0.3.0 — Application Controller with SQLite / Supabase / Browser Sync */
 (function (global) {
   "use strict";
 
-  const STORAGE_KEY = "clearloop_state_v0_1_0";
   const Engine = global.ClearLoop.NettingEngine;
   const SeedData = global.ClearLoop.SeedData;
   const GraphView = global.ClearLoop.GraphView;
+  const Storage = global.ClearLoop.Storage;
 
-  let state = loadState();
+  let state = SeedData.getInitialState();
   let activeView = "admin";
   let activeClientId = state.companies[0] ? state.companies[0].id : "";
   let selectedCycleKey = null;
+  let activeCertSettlement = null;
   let graphView = null;
   let toastTimer = null;
 
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.companies) && Array.isArray(parsed.invoices)) {
-          return parsed;
-        }
-      }
-    } catch (e) {
-      // Fall back to seed data
-    }
-    return SeedData.getInitialState();
-  }
-
   function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {
-      // Ignore storage quota errors in private mode
-    }
+    Storage.persist(state).catch(function () {
+      // Local backup already saved
+    });
   }
 
   function formatINR(lakhs) {
@@ -55,6 +39,14 @@
     return map;
   }
 
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   function showToast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -62,7 +54,19 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       el.classList.add("hidden");
-    }, 3400);
+    }, 3600);
+  }
+
+  function downloadFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 
   function switchView(viewName, clientId) {
@@ -82,6 +86,110 @@
     renderAll();
     if (viewName === "admin" && graphView) {
       graphView.resize();
+    }
+  }
+
+  function updateDbBadge() {
+    const el = document.getElementById("db-mode-label");
+    if (el) el.textContent = Storage.getModeLabel(Storage.getActiveMode());
+  }
+
+  /* =========================================================
+     MULTI-PARTY CONSENT HELPERS
+  ========================================================== */
+  function createProposal(cycle) {
+    const exists = state.proposals.some(
+      (p) => (p.status === "PENDING" || p.status === "READY") && p.cycleNodes.join("->") === cycle.nodes.join("->")
+    );
+    if (exists) {
+      showToast("A consent proposal for this cycle is already active.");
+      return;
+    }
+
+    const approvals = {};
+    cycle.nodes.forEach((id) => {
+      approvals[id] = "PENDING";
+    });
+
+    state.proposals.unshift({
+      id: "PROP-" + Date.now(),
+      createdAt: new Date().toISOString(),
+      cycleNodes: cycle.nodes.slice(),
+      hopCount: cycle.hopCount,
+      minEdge: cycle.minEdge,
+      grossCleared: cycle.grossCleared,
+      approvals: approvals,
+      status: "PENDING"
+    });
+
+    saveState();
+    renderAll();
+    showToast("Proposed " + cycle.hopCount + "-company cycle for treasury sign-off!");
+  }
+
+  function updateProposalDecision(proposalId, companyId, decision) {
+    const prop = state.proposals.find((p) => p.id === proposalId);
+    if (!prop || prop.status === "EXECUTED") return;
+
+    prop.approvals[companyId] = decision;
+    const vals = Object.values(prop.approvals);
+    if (vals.includes("REJECTED")) {
+      prop.status = "REJECTED";
+    } else if (vals.every((v) => v === "APPROVED")) {
+      prop.status = "READY";
+    } else {
+      prop.status = "PENDING";
+    }
+
+    saveState();
+    renderAll();
+    showToast(
+      decision === "APPROVED"
+        ? "Approved proposal (" + prop.status + ")."
+        : "Proposal rejected by " + companyId + "."
+    );
+  }
+
+  function simulateAllApprovals(proposalId) {
+    const prop = state.proposals.find((p) => p.id === proposalId);
+    if (!prop || prop.status === "EXECUTED") return;
+    Object.keys(prop.approvals).forEach((cid) => {
+      prop.approvals[cid] = "APPROVED";
+    });
+    prop.status = "READY";
+    saveState();
+    renderAll();
+    showToast("All participating treasuries approved! Ready to execute.");
+  }
+
+  function executeApprovedProposal(proposalId) {
+    const prop = state.proposals.find((p) => p.id === proposalId);
+    if (!prop || prop.status !== "READY") return;
+
+    const res = Engine.settleCycle(state.companies, state.invoices, prop.cycleNodes, prop.id);
+    if (!res.ok) {
+      showToast("Cannot execute: " + res.error);
+      return;
+    }
+
+    prop.status = "EXECUTED";
+    state.settlements.unshift(res.settlement);
+    selectedCycleKey = null;
+    saveState();
+    renderAll();
+    showToast(
+      "Approved loop settled! " + formatINR(res.settlement.grossDebtCleared) + " cleared with ₹0 cash."
+    );
+  }
+
+  function updateNavBadge() {
+    const pendingCount = state.proposals.filter((p) => p.status === "PENDING").length;
+    const badge = document.getElementById("nav-pending-badge");
+    if (pendingCount > 0) {
+      badge.textContent = String(pendingCount);
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
     }
   }
 
@@ -108,29 +216,29 @@
     document.getElementById("kpi-settlement-count").textContent =
       state.settlements.length + " multilateral settlements";
 
-    // Validate selectedCycleKey still exists
+    const impact = Engine.computeWorkingCapitalImpact(openGross, clearableGross, clearedTotal);
+    document.getElementById("impact-pct").textContent = impact.clearedPct.toFixed(1) + "%";
+    document.getElementById("impact-interest").textContent = formatINR(impact.interestSaved);
+    document.getElementById("impact-potential").textContent = formatINR(impact.potentialInterestSavings);
+    document.getElementById("impact-bar-cleared").style.width = impact.clearedPct + "%";
+    document.getElementById("impact-bar-clearable").style.width = impact.clearablePct + "%";
+
     let highlightedNodes = null;
     if (selectedCycleKey) {
       const found = cycles.find((c) => c.id === selectedCycleKey);
-      if (found) {
-        highlightedNodes = found.nodes;
-      } else {
-        selectedCycleKey = null;
-      }
+      if (found) highlightedNodes = found.nodes;
+      else selectedCycleKey = null;
     }
-
     if (graphView) {
       graphView.setData(state.companies, graph.edges, balances, highlightedNodes);
     }
 
-    // Render detected cycles list
     const cyclesList = document.getElementById("cycles-list");
-    const btnAuto = document.getElementById("btn-auto-clear");
-    btnAuto.disabled = cycles.length === 0;
+    document.getElementById("btn-auto-clear").disabled = cycles.length === 0;
 
     if (cycles.length === 0) {
       cyclesList.innerHTML =
-        "<div class='empty-state'>No closed payment cycles remaining. File new invoices in the Client Portal to generate new netting opportunities.</div>";
+        "<div class='empty-state'>No closed payment cycles remaining. File or CSV-import new invoices in the Client Portal to generate new loops.</div>";
     } else {
       cyclesList.innerHTML = cycles
         .slice(0, 12)
@@ -146,8 +254,11 @@
             "  </div>" +
             "  <div class='cycle-path'>" + escapeHtml(pathText) + "</div>" +
             "  <div class='cycle-meta'>" +
-            "    <span>Min edge rotation: <strong>" + formatINR(cyc.minEdge) + "</strong></span>" +
-            "    <button class='btn btn-emerald btn-xs btn-settle-cycle' data-cycle-id='" + cyc.id + "'>Settle Cycle</button>" +
+            "    <span>Min edge: <strong>" + formatINR(cyc.minEdge) + "</strong></span>" +
+            "    <div class='cycle-btn-row'>" +
+            "      <button class='btn btn-ghost btn-xs btn-propose-cycle' data-cycle-id='" + cyc.id + "'>Propose</button>" +
+            "      <button class='btn btn-emerald btn-xs btn-settle-cycle' data-cycle-id='" + cyc.id + "'>Instant Settle</button>" +
+            "    </div>" +
             "  </div>" +
             "</div>"
           );
@@ -156,20 +267,27 @@
 
       cyclesList.querySelectorAll(".cycle-card").forEach(function (card) {
         card.addEventListener("click", function (e) {
-          if (e.target.classList.contains("btn-settle-cycle")) return;
+          if (e.target.closest("button")) return;
           const cid = card.dataset.cycleId;
           selectedCycleKey = selectedCycleKey === cid ? null : cid;
           renderAdmin();
         });
       });
 
+      cyclesList.querySelectorAll(".btn-propose-cycle").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          const target = cycles.find((c) => c.id === btn.dataset.cycleId);
+          if (target) createProposal(target);
+        });
+      });
+
       cyclesList.querySelectorAll(".btn-settle-cycle").forEach(function (btn) {
         btn.addEventListener("click", function (e) {
           e.stopPropagation();
-          const cid = btn.dataset.cycleId;
-          const target = cycles.find((c) => c.id === cid);
+          const target = cycles.find((c) => c.id === btn.dataset.cycleId);
           if (!target) return;
-          const res = Engine.settleCycle(state.companies, state.invoices, target.nodes);
+          const res = Engine.settleCycle(state.companies, state.invoices, target.nodes, null);
           if (res.ok) {
             state.settlements.unshift(res.settlement);
             selectedCycleKey = null;
@@ -184,7 +302,61 @@
       });
     }
 
-    // Render company pool table
+    const propContainer = document.getElementById("admin-proposals-list");
+    const activeProps = state.proposals.filter((p) => p.status !== "EXECUTED");
+    if (activeProps.length === 0) {
+      propContainer.innerHTML =
+        "<div class='empty-state'>No active consent proposals. Click <strong>Propose</strong> on any detected cycle above to initiate multi-party treasury sign-off.</div>";
+    } else {
+      propContainer.innerHTML = activeProps
+        .map(function (p) {
+          const names = p.cycleNodes.map((id) => (cMap[id] ? cMap[id].shortName : id));
+          const loopLabel = names.join(" → ") + " → " + names[0];
+          const chips = p.cycleNodes
+            .map((id) => {
+              const st = p.approvals[id] || "PENDING";
+              const nm = cMap[id] ? cMap[id].shortName : id;
+              return "<span class='approval-chip " + st + "'>" + escapeHtml(nm) + ": " + st + "</span>";
+            })
+            .join("");
+
+          return (
+            "<div class='proposal-card" + (p.status === "READY" ? " ready" : "") + "'>" +
+            "  <div class='cycle-top'>" +
+            "    <span class='badge " + (p.status === "READY" ? "badge-settled" : p.status === "REJECTED" ? "badge-rejected" : "badge-partial") + "'>" + p.status + "</span>" +
+            "    <strong>Clears " + formatINR(p.grossCleared) + "</strong>" +
+            "  </div>" +
+            "  <div class='cycle-path' style='margin-bottom:0'>" + escapeHtml(loopLabel) + "</div>" +
+            "  <div class='approval-chips'>" + chips + "</div>" +
+            "  <div class='proposal-actions'>" +
+            (p.status === "PENDING"
+              ? "<button class='btn btn-ghost btn-xs btn-sim-approve' data-prop-id='" + p.id + "'>Simulate All Approvals</button>"
+              : "") +
+            (p.status === "READY"
+              ? "<button class='btn btn-emerald btn-xs btn-exec-prop' data-prop-id='" + p.id + "'>Execute Approved Settlement</button>"
+              : "") +
+            "    <button class='btn btn-rose btn-xs btn-dismiss-prop' data-prop-id='" + p.id + "'>Dismiss</button>" +
+            "  </div>" +
+            "</div>"
+          );
+        })
+        .join("");
+
+      propContainer.querySelectorAll(".btn-sim-approve").forEach((b) =>
+        b.addEventListener("click", () => simulateAllApprovals(b.dataset.propId))
+      );
+      propContainer.querySelectorAll(".btn-exec-prop").forEach((b) =>
+        b.addEventListener("click", () => executeApprovedProposal(b.dataset.propId))
+      );
+      propContainer.querySelectorAll(".btn-dismiss-prop").forEach((b) =>
+        b.addEventListener("click", () => {
+          state.proposals = state.proposals.filter((x) => x.id !== b.dataset.propId);
+          saveState();
+          renderAll();
+        })
+      );
+    }
+
     const tbody = document.getElementById("admin-company-table");
     tbody.innerHTML = state.companies
       .map(function (c) {
@@ -209,11 +381,10 @@
       });
     });
 
-    // Render settlement ledger
     const ledger = document.getElementById("settlement-ledger");
     if (state.settlements.length === 0) {
       ledger.innerHTML =
-        "<div class='empty-state'>No settlements executed yet. Click <strong>Settle Cycle</strong> or <strong>Auto-Clear All</strong> above to run multilateral netting.</div>";
+        "<div class='empty-state'>No settlements executed yet. Settle a cycle above to generate an immutable ledger record and Set-Off Certificate.</div>";
     } else {
       ledger.innerHTML = state.settlements
         .map(function (s) {
@@ -227,11 +398,21 @@
             "    <span class='badge badge-settled'>" + (s.invarianceVerified ? "Net-Balance Verified" : "Settled") + "</span>" +
             "  </div>" +
             "  <div class='cycle-path' style='margin-bottom:4px'>" + escapeHtml(loopLabel) + "</div>" +
-            "  <div class='ledger-sub'>Edge reduction: " + formatINR(s.clearedPerEdge) + " · " + s.affectedInvoices.length + " invoices updated · " + timeStr + "</div>" +
+            "  <div class='ledger-foot'>" +
+            "    <span class='ledger-sub'>Per-edge: " + formatINR(s.clearedPerEdge) + " · " + s.affectedInvoices.length + " invoices · " + timeStr + "</span>" +
+            "    <button class='btn btn-ghost btn-xs btn-view-cert' data-set-id='" + s.id + "'>Certificate</button>" +
+            "  </div>" +
             "</div>"
           );
         })
         .join("");
+
+      ledger.querySelectorAll(".btn-view-cert").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const rec = state.settlements.find((x) => x.id === btn.dataset.setId);
+          if (rec) openCertificateModal(rec);
+        });
+      });
     }
   }
 
@@ -260,11 +441,8 @@
       "<div>City: <strong>" + escapeHtml(client.city) + "</strong></div>" +
       "<div>Treasury: <strong>" + escapeHtml(client.contactEmail) + "</strong></div>";
 
-    // Pre-fill client's GSTIN into invoice form if empty or belongs to another client
-    const taxInput = document.getElementById("inv-tax");
-    taxInput.value = client.gstin;
+    document.getElementById("inv-tax").value = client.gstin;
 
-    // Populate counterparty dropdown (exclude self)
     const cpSelect = document.getElementById("inv-counterparty");
     const prevCp = cpSelect.value;
     cpSelect.innerHTML = state.companies
@@ -275,7 +453,6 @@
       })
       .join("");
 
-    // Default due date +30 days
     const dueInput = document.getElementById("inv-due");
     if (!dueInput.value) {
       const dt = new Date();
@@ -293,9 +470,46 @@
     netEl.className = "kpi-value " + (bal.netPosition >= 0 ? "text-emerald" : "text-amber");
     document.getElementById("client-kpi-settled").textContent = formatINR(bal.settledVolume);
 
+    const clientProps = state.proposals.filter(
+      (p) => p.status !== "EXECUTED" && p.cycleNodes.includes(client.id)
+    );
+    const clientPropsList = document.getElementById("client-proposals-list");
+    if (clientProps.length === 0) {
+      clientPropsList.innerHTML =
+        "<div class='empty-state'>No pending multilateral settlement proposals for " + escapeHtml(client.shortName) + ".</div>";
+    } else {
+      clientPropsList.innerHTML = clientProps
+        .map(function (p) {
+          const myStatus = p.approvals[client.id] || "PENDING";
+          const names = p.cycleNodes.map((id) => (cMap[id] ? cMap[id].shortName : id));
+          const loopLabel = names.join(" → ") + " → " + names[0];
+          return (
+            "<div class='proposal-card" + (myStatus === "APPROVED" ? " ready" : "") + "'>" +
+            "  <div class='cycle-top'>" +
+            "    <span class='badge " + (myStatus === "APPROVED" ? "badge-settled" : myStatus === "REJECTED" ? "badge-rejected" : "badge-partial") + "'>Your Vote: " + myStatus + "</span>" +
+            "    <strong>Reduces Your Dues by " + formatINR(p.minEdge) + "</strong>" +
+            "  </div>" +
+            "  <div class='cycle-path' style='margin-bottom:0'>" + escapeHtml(loopLabel) + "</div>" +
+            "  <div class='ledger-sub'>Total loop extinguishes " + formatINR(p.grossCleared) + " with ₹0 cash movement</div>" +
+            "  <div class='proposal-actions'>" +
+            "    <button class='btn btn-emerald btn-xs btn-client-approve' data-prop-id='" + p.id + "'" + (myStatus === "APPROVED" ? " disabled" : "") + ">Approve Set-Off</button>" +
+            "    <button class='btn btn-rose btn-xs btn-client-reject' data-prop-id='" + p.id + "'" + (myStatus === "REJECTED" ? " disabled" : "") + ">Reject</button>" +
+            "  </div>" +
+            "</div>"
+          );
+        })
+        .join("");
+
+      clientPropsList.querySelectorAll(".btn-client-approve").forEach((b) =>
+        b.addEventListener("click", () => updateProposalDecision(b.dataset.propId, client.id, "APPROVED"))
+      );
+      clientPropsList.querySelectorAll(".btn-client-reject").forEach((b) =>
+        b.addEventListener("click", () => updateProposalDecision(b.dataset.propId, client.id, "REJECTED"))
+      );
+    }
+
     const receivables = state.invoices.filter((i) => i.toId === client.id);
     const payables = state.invoices.filter((i) => i.fromId === client.id);
-
     document.getElementById("client-recv-table").innerHTML = renderInvoiceRows(receivables, "fromId", cMap);
     document.getElementById("client-pay-table").innerHTML = renderInvoiceRows(payables, "toId", cMap);
   }
@@ -324,9 +538,18 @@
       .join("");
   }
 
-  /* =========================================================
-     RENDER: COMPANY REGISTRATION DIRECTORY
-  ========================================================== */
+  function openCertificateModal(settlement) {
+    activeCertSettlement = settlement;
+    const html = Engine.buildCertificateHtml(settlement, companyMap());
+    document.getElementById("cert-preview-body").innerHTML = html;
+    document.getElementById("cert-modal").classList.remove("hidden");
+  }
+
+  function closeCertificateModal() {
+    document.getElementById("cert-modal").classList.add("hidden");
+    activeCertSettlement = null;
+  }
+
   function renderRegister() {
     const dir = document.getElementById("registered-directory");
     dir.innerHTML = state.companies
@@ -343,46 +566,89 @@
   }
 
   function renderAll() {
+    updateDbBadge();
+    updateNavBadge();
     renderAdmin();
     renderClient();
     renderRegister();
   }
 
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+  function ingestCsvText(csvText) {
+    const result = Engine.parseInvoiceCsv(csvText, activeClientId, state.companies);
+    if (result.invoices.length === 0) {
+      showToast("No valid rows imported. " + (result.errors[0] || ""));
+      return;
+    }
+    result.invoices.reverse().forEach((inv) => state.invoices.unshift(inv));
+    saveState();
+    renderAll();
+    const cyclesNow = Engine.findCycles(state.invoices, 6).length;
+    showToast("Imported " + result.invoices.length + " ERP invoices! Active loops in pool: " + cyclesNow + ".");
   }
 
-  /* =========================================================
-     EVENT WIRING
-  ========================================================== */
-  function init() {
-    const canvas = document.getElementById("payment-graph");
-    const tooltip = document.getElementById("graph-tooltip");
-    graphView = new GraphView(canvas, tooltip);
+  async function init() {
+    graphView = new GraphView(
+      document.getElementById("payment-graph"),
+      document.getElementById("graph-tooltip")
+    );
 
-    // Tab navigation
+    const loaded = await Storage.initAndLoad(SeedData.getInitialState);
+    state = loaded.state;
+    activeClientId = state.companies[0] ? state.companies[0].id : "";
+
     document.querySelectorAll(".nav-tab").forEach(function (tab) {
       tab.addEventListener("click", function () {
         switchView(tab.dataset.view);
       });
     });
 
-    // Reset Demo Data
-    document.getElementById("btn-reset-demo").addEventListener("click", function () {
-      state = SeedData.getInitialState();
+    document.getElementById("btn-reset-demo").addEventListener("click", async function () {
+      state = await Storage.resetDemo(SeedData.getInitialState);
       selectedCycleKey = null;
-      activeClientId = state.companies[0].id;
-      saveState();
+      activeClientId = state.companies[0] ? state.companies[0].id : "";
       graphView.resetLayout();
       renderAll();
       showToast("Demo pool reset to initial 10 companies & 4 active cycles.");
     });
 
-    // Graph controls
+    // Database & Supabase Modal
+    const dbModal = document.getElementById("db-modal");
+    document.getElementById("btn-db-config").addEventListener("click", function () {
+      const cfg = Storage.getSavedSupabaseConfig();
+      document.getElementById("supa-url").value = cfg ? cfg.url : "";
+      document.getElementById("supa-key").value = cfg ? cfg.anonKey : "";
+      dbModal.classList.remove("hidden");
+    });
+    document.getElementById("btn-close-db").addEventListener("click", function () {
+      dbModal.classList.add("hidden");
+    });
+    dbModal.addEventListener("click", function (e) {
+      if (e.target.id === "db-modal") dbModal.classList.add("hidden");
+    });
+    document.getElementById("supabase-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const url = document.getElementById("supa-url").value.trim();
+      const key = document.getElementById("supa-key").value.trim();
+      if (!url || !key) {
+        showToast("Enter both Supabase URL and Anon Key.");
+        return;
+      }
+      Storage.saveSupabaseConfig(url, key);
+      const reloaded = await Storage.initAndLoad(SeedData.getInitialState);
+      state = reloaded.state;
+      dbModal.classList.add("hidden");
+      renderAll();
+      showToast("Connected! Active mode: " + Storage.getModeLabel(reloaded.mode));
+    });
+    document.getElementById("btn-clear-supa").addEventListener("click", async function () {
+      Storage.saveSupabaseConfig("", "");
+      const reloaded = await Storage.initAndLoad(SeedData.getInitialState);
+      state = reloaded.state;
+      dbModal.classList.add("hidden");
+      renderAll();
+      showToast("Disconnected cloud Supabase. Active mode: " + Storage.getModeLabel(reloaded.mode));
+    });
+
     document.getElementById("btn-clear-highlight").addEventListener("click", function () {
       selectedCycleKey = null;
       renderAdmin();
@@ -392,7 +658,6 @@
       graphView.resetLayout();
     });
 
-    // Auto-clear all cycles
     document.getElementById("btn-auto-clear").addEventListener("click", function () {
       const executed = Engine.autoClearAll(state.companies, state.invoices, 30);
       if (executed.length === 0) {
@@ -407,13 +672,11 @@
       showToast("Auto-cleared " + executed.length + " loops: " + formatINR(total) + " extinguished with ₹0 cash!");
     });
 
-    // Client switcher
     document.getElementById("client-selector").addEventListener("change", function (e) {
       activeClientId = e.target.value;
       renderClient();
     });
 
-    // File Invoice Form
     document.getElementById("invoice-form").addEventListener("submit", function (e) {
       e.preventDefault();
       const direction = document.getElementById("inv-direction").value;
@@ -424,12 +687,8 @@
       const dueDate = document.getElementById("inv-due").value;
       const description = document.getElementById("inv-desc").value.trim() || "B2B Trade Invoice";
 
-      if (!counterpartyId || counterpartyId === activeClientId) {
-        showToast("Please choose a valid counterparty company.");
-        return;
-      }
-      if (!amount || amount <= 0) {
-        showToast("Enter a valid invoice amount greater than 0.");
+      if (!counterpartyId || counterpartyId === activeClientId || !amount || amount <= 0) {
+        showToast("Check counterparty and amount (> 0).");
         return;
       }
 
@@ -456,12 +715,50 @@
       document.getElementById("inv-amount").value = "";
       document.getElementById("inv-desc").value = "";
       renderAll();
-
       const cyclesNow = Engine.findCycles(state.invoices, 6).length;
       showToast("Invoice " + invoiceNumber + " filed! Active loops in pool: " + cyclesNow + ".");
     });
 
-    // Register Company Form
+    document.getElementById("csv-file-input").addEventListener("change", function (e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        ingestCsvText(reader.result);
+        e.target.value = "";
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("btn-download-csv-template").addEventListener("click", function () {
+      downloadFile("clearloop-invoice-template.csv", SeedData.CSV_TEMPLATE, "text/csv;charset=utf-8");
+      showToast("Downloaded CSV invoice template.");
+    });
+
+    document.getElementById("btn-load-sample-csv").addEventListener("click", function () {
+      const client = companyMap()[activeClientId];
+      if (!client) return;
+      const sample = SeedData.getSampleErpCsvForClient(client, state.companies);
+      ingestCsvText(sample);
+    });
+
+    document.getElementById("btn-close-cert").addEventListener("click", closeCertificateModal);
+    document.getElementById("cert-modal").addEventListener("click", function (e) {
+      if (e.target.id === "cert-modal") closeCertificateModal();
+    });
+    document.getElementById("btn-download-cert").addEventListener("click", function () {
+      if (!activeCertSettlement) return;
+      const bodyHtml = Engine.buildCertificateHtml(activeCertSettlement, companyMap());
+      const doc =
+        "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'/><title>ClearLoop Certificate " +
+        activeCertSettlement.id +
+        "</title></head><body style='max-width:820px;margin:28px auto;padding:0 16px'>" +
+        bodyHtml +
+        "</body></html>";
+      downloadFile("ClearLoop-Certificate-" + activeCertSettlement.id + ".html", doc, "text/html;charset=utf-8");
+      showToast("Certificate downloaded!");
+    });
+
     document.getElementById("register-form").addEventListener("submit", function (e) {
       e.preventDefault();
       const name = document.getElementById("reg-name").value.trim();
