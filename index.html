@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearLoop v0.1.0 — B2B Multilateral Payment & Cycle Clearing</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="2.4" stroke-dasharray="18 6" />
+            <path d="M18.5 6.5L22 10L17.5 11.5" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="14" cy="14" r="3.5" fill="#10B981"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">ClearLoop <span class="version-pill">v0.1.0</span></div>
+          <div class="brand-subtitle">B2B Multilateral Debt Netting &amp; Liquidity Clearinghouse</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Primary Views">
+        <button class="nav-tab active" data-view="admin" role="tab" aria-selected="true">
+          Admin Clearinghouse
+        </button>
+        <button class="nav-tab" data-view="client" role="tab" aria-selected="false">
+          Client Portal
+        </button>
+        <button class="nav-tab" data-view="register" role="tab" aria-selected="false">
+          + Register Company
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btn-reset-demo" class="btn btn-ghost btn-sm" title="Restore the initial 10-company demo pool">
+          Reset Demo Data
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- =========================================================
+         VIEW 1: ADMIN CLEARINGHOUSE DASHBOARD
+    ========================================================== -->
+    <main id="view-admin" class="view active">
+      <!-- KPI Strip -->
+      <section class="kpi-grid" aria-label="Network Metrics">
+        <div class="kpi-card">
+          <div class="kpi-label">Registered B2B Pool</div>
+          <div class="kpi-value" id="kpi-companies">10</div>
+          <div class="kpi-sub">Active corporate entities</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Open Gross Obligations</div>
+          <div class="kpi-value" id="kpi-open-debt">₹0 L</div>
+          <div class="kpi-sub" id="kpi-open-invoices">0 open invoices</div>
+        </div>
+        <div class="kpi-card kpi-highlight">
+          <div class="kpi-label">Clearable in Active Loops</div>
+          <div class="kpi-value" id="kpi-clearable">₹0 L</div>
+          <div class="kpi-sub" id="kpi-cycle-count">0 cycles detected</div>
+        </div>
+        <div class="kpi-card kpi-success">
+          <div class="kpi-label">Total Debt Cleared (₹0 Cash)</div>
+          <div class="kpi-value" id="kpi-cleared-total">₹0 L</div>
+          <div class="kpi-sub" id="kpi-settlement-count">0 multilateral settlements</div>
+        </div>
+      </section>
+
+      <!-- Graph + Cycle Engine Split -->
+      <section class="admin-workspace">
+        <!-- Left: Interactive Dependency Graph -->
+        <div class="panel graph-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Payment Dependency Graph</h2>
+              <p class="panel-sub">Directed edges show who owes whom (₹ Lakhs). Click a cycle on the right to highlight its rotation, or drag any node.</p>
+            </div>
+            <div class="graph-controls">
+              <button id="btn-clear-highlight" class="btn btn-ghost btn-xs">Clear Highlight</button>
+              <button id="btn-reset-layout" class="btn btn-ghost btn-xs">Reset Layout</button>
+            </div>
+          </div>
+          <div class="graph-canvas-wrap">
+            <canvas id="payment-graph" width="760" height="500"></canvas>
+            <div id="graph-tooltip" class="graph-tooltip hidden"></div>
+          </div>
+          <div class="graph-legend">
+            <span><i class="dot dot-node"></i> Corporate Node</span>
+            <span><i class="dot dot-edge"></i> Open Obligation (Payer → Payee)</span>
+            <span><i class="dot dot-cycle"></i> Highlighted Clearable Cycle</span>
+          </div>
+        </div>
+
+        <!-- Right: Detected Cycles & Auto-Clearing -->
+        <div class="panel cycles-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Detected Payment Cycles</h2>
+              <p class="panel-sub">Zero-cash multilateral set-off opportunities</p>
+            </div>
+            <button id="btn-auto-clear" class="btn btn-primary btn-sm">
+              Auto-Clear All
+            </button>
+          </div>
+          <div id="cycles-list" class="cycles-list"></div>
+        </div>
+      </section>
+
+      <!-- Bottom Split: Company Pool Balances + Settlement Audit Ledger -->
+      <section class="admin-bottom-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Company Pool &amp; Net Positions</h2>
+              <p class="panel-sub">Net Position = Receivables − Payables (strictly preserved by cycle netting)</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th>GSTIN / Tax ID</th>
+                  <th class="num">Receivables</th>
+                  <th class="num">Payables</th>
+                  <th class="num">Net Position</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-company-table"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Multilateral Settlement Ledger</h2>
+              <p class="panel-sub">Executed zero-cash cycle rotations with invariance verification</p>
+            </div>
+          </div>
+          <div id="settlement-ledger" class="ledger-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- =========================================================
+         VIEW 2: CLIENT PORTAL (E.G., AIRTEL / ULTRATECH)
+    ========================================================== -->
+    <main id="view-client" class="view">
+      <section class="client-header-bar panel">
+        <div class="client-switcher-wrap">
+          <label for="client-selector" class="field-label">Active Client Workspace</label>
+          <select id="client-selector" class="select-input"></select>
+        </div>
+        <div class="client-meta" id="client-meta-strip"></div>
+      </section>
+
+      <!-- Client KPIs -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Expected Receivables</div>
+          <div class="kpi-value text-emerald" id="client-kpi-recv">₹0 L</div>
+          <div class="kpi-sub">Incoming dues from counterparties</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Outstanding Payables</div>
+          <div class="kpi-value text-amber" id="client-kpi-pay">₹0 L</div>
+          <div class="kpi-sub">Bills owed to suppliers/partners</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Net Position</div>
+          <div class="kpi-value" id="client-kpi-net">₹0 L</div>
+          <div class="kpi-sub">Receivables minus payables</div>
+        </div>
+        <div class="kpi-card kpi-success">
+          <div class="kpi-label">Settled via ClearLoop</div>
+          <div class="kpi-value" id="client-kpi-settled">₹0 L</div>
+          <div class="kpi-sub">Cleared without cash transfer</div>
+        </div>
+      </section>
+
+      <section class="client-workspace">
+        <!-- File a Bill / Invoice Form -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>File Bill / Invoice</h2>
+              <p class="panel-sub">Register a payable or expected receivable into the live netting graph</p>
+            </div>
+          </div>
+          <form id="invoice-form" class="form-stack">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label" for="inv-direction">Entry Type</label>
+                <select id="inv-direction" class="select-input" required>
+                  <option value="PAYABLE">Payable — We owe Counterparty</option>
+                  <option value="RECEIVABLE">Receivable — Expected Payment From Counterparty</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="inv-counterparty">Counterparty Company</label>
+                <select id="inv-counterparty" class="select-input" required></select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label" for="inv-number">Invoice Number</label>
+                <input id="inv-number" type="text" class="text-input" placeholder="e.g. INV/2026/AT-904" required />
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="inv-tax">Tax Number (GSTIN)</label>
+                <input id="inv-tax" type="text" class="text-input" placeholder="15-char GSTIN" required />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label" for="inv-amount">Amount (₹ Lakhs)</label>
+                <input id="inv-amount" type="number" step="0.5" min="1" class="text-input" placeholder="e.g. 25" required />
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="inv-due">Due Date</label>
+                <input id="inv-due" type="date" class="text-input" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="field-label" for="inv-desc">Bill Description / PO Reference</label>
+              <input id="inv-desc" type="text" class="text-input" placeholder="e.g. Q4 Bulk Cement Supply / Leased Fiber Lines" />
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">
+              Submit Invoice to Clearing Pool
+            </button>
+          </form>
+        </div>
+
+        <!-- Client Receivables & Payables Tables -->
+        <div class="client-tables-col">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Expected Payments (Receivables)</h2>
+                <p class="panel-sub">Invoices owed to this company</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Invoice #</th>
+                    <th>From Company</th>
+                    <th>GSTIN</th>
+                    <th class="num">Original</th>
+                    <th class="num">Remaining</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="client-recv-table"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Bills &amp; Dues Owed (Payables)</h2>
+                <p class="panel-sub">Invoices this company needs to settle</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Invoice #</th>
+                    <th>To Company</th>
+                    <th>GSTIN</th>
+                    <th class="num">Original</th>
+                    <th class="num">Remaining</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="client-pay-table"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- =========================================================
+         VIEW 3: COMPANY SELF-REGISTRATION
+    ========================================================== -->
+    <main id="view-register" class="view">
+      <div class="register-layout">
+        <div class="panel register-card">
+          <div class="panel-header">
+            <div>
+              <h2>Register New Corporate Client</h2>
+              <p class="panel-sub">Onboard a B2B enterprise into the ClearLoop multilateral clearing network</p>
+            </div>
+          </div>
+          <form id="register-form" class="form-stack">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label" for="reg-name">Legal Company Name</label>
+                <input id="reg-name" type="text" class="text-input" placeholder="e.g. Wipro Enterprises Ltd" required />
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="reg-short">Short Ticker / Display Name</label>
+                <input id="reg-short" type="text" class="text-input" placeholder="e.g. Wipro" maxlength="16" required />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label" for="reg-gstin">GSTIN / Tax Registration Number</label>
+                <input id="reg-gstin" type="text" class="text-input" placeholder="e.g. 29AAACW0387R1Z2" maxlength="15" required />
+                <span class="field-hint">15-character Indian GSTIN (or corporate tax ID)</span>
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="reg-sector">Industry Sector</label>
+                <select id="reg-sector" class="select-input" required>
+                  <option value="Manufacturing">Manufacturing</option>
+                  <option value="Telecom">Telecom &amp; Digital</option>
+                  <option value="Building Materials">Building Materials</option>
+                  <option value="Engineering & Infra">Engineering &amp; Infra</option>
+                  <option value="Logistics">Supply Chain &amp; Logistics</option>
+                  <option value="IT & Enterprise">IT &amp; Enterprise Services</option>
+                  <option value="Energy & Utilities">Energy &amp; Utilities</option>
+                  <option value="FMCG & Retail">FMCG &amp; Retail</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label" for="reg-city">Headquarters City</label>
+                <input id="reg-city" type="text" class="text-input" placeholder="e.g. Pune" required />
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="reg-email">Treasury Contact Email</label>
+                <input id="reg-email" type="email" class="text-input" placeholder="treasury@company.in" required />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">
+              Register &amp; Open Client Portal
+            </button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Currently Enrolled Pool</h2>
+              <p class="panel-sub">All active B2B participants available for multilateral netting</p>
+            </div>
+          </div>
+          <div id="registered-directory" class="directory-grid"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Classic script loading ensures zero CORS issues on both file:// and http:// -->
+  <script src="js/data.js"></script>
+  <script src="js/netting-engine.js"></script>
+  <script src="js/graph.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
