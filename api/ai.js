@@ -1,10 +1,42 @@
-// ClearLoop v0.6.0 — Vercel Serverless 3-Tier AI Router (Gemini -> Groq -> OpenRouter)
+// ClearLoop v0.6.5 — Vercel Serverless 3-Tier AI Router (Gemini -> Groq -> OpenRouter)
 const GSTIN_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 const STATE_MAP = {
-  "07": "Delhi", "09": "Uttar Pradesh", "19": "West Bengal", "24": "Gujarat",
-  "27": "Maharashtra", "29": "Karnataka", "32": "Kerala", "33": "Tamil Nadu", "36": "Telangana"
+  "01": "Jammu & Kashmir", "02": "Himachal Pradesh", "03": "Punjab", "04": "Chandigarh",
+  "05": "Uttarakhand", "06": "Haryana", "07": "Delhi", "08": "Rajasthan", "09": "Uttar Pradesh",
+  "10": "Bihar", "19": "West Bengal", "20": "Jharkhand", "21": "Odisha", "24": "Gujarat",
+  "27": "Maharashtra", "29": "Karnataka", "32": "Kerala", "33": "Tamil Nadu", "36": "Telangana",
+  "37": "Andhra Pradesh"
 };
+
+function envTrim(name) {
+  return String(process.env[name] || "").trim();
+}
+
+function getAiStatus() {
+  const g = Boolean(envTrim("GEMINI_API_KEY"));
+  const q = Boolean(envTrim("GROQ_API_KEY"));
+  const o = Boolean(envTrim("OPENROUTER_API_KEY"));
+  const setu = Boolean(envTrim("SETU_CLIENT_ID") && envTrim("SETU_CLIENT_SECRET"));
+  const gstApi = Boolean(setu || envTrim("GST_API_KEY"));
+  const activeTier = g
+    ? "Tier 1: Google Gemini"
+    : q
+      ? "Tier 2: Groq"
+      : o
+        ? "Tier 3: OpenRouter"
+        : "Offline Deterministic Engine";
+  return {
+    gemini: g,
+    groq: q,
+    openrouter: o,
+    setu,
+    gstApi,
+    envFilesFound: (g || q || o || gstApi) ? ["Vercel Environment Variables"] : [],
+    activeTier,
+    runtime: "vercel-serverless"
+  };
+}
 
 function validateGstin(gstin) {
   const raw = String(gstin || "").trim().toUpperCase();
@@ -19,36 +51,48 @@ function validateGstin(gstin) {
   }
   const expected = GSTIN_CHARS[(36 - (total % 36)) % 36];
   const ok = raw[14] === expected;
+  const state = STATE_MAP[raw.slice(0, 2)] || ("India State " + raw.slice(0, 2));
   return {
     gstin: raw,
     validFormat: true,
     validChecksum: ok,
     stateCode: raw.slice(0, 2),
-    stateName: STATE_MAP[raw.slice(0, 2)] || "India State " + raw.slice(0, 2),
+    stateName: state,
     expectedChecksum: expected,
-    message: ok ? "Valid GSTIN & mod-36 checksum verified." : `Checksum mismatch (got ${raw[14]}, expected ${expected}).`
+    message: ok
+      ? `Valid Indian GSTIN (${state}) · Luhn mod-36 checksum verified.`
+      : `Format valid (${state}), but 15th checksum digit is '${raw[14]}' (expected '${expected}').`
   };
 }
 
+function parseJsonLoose(rawText) {
+  const cleaned = String(rawText || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+  return JSON.parse(cleaned);
+}
+
 async function callTiers(systemPrompt, userPrompt, fileBase64, mimeType) {
-  const gKey = process.env.GEMINI_API_KEY;
+  const gKey = envTrim("GEMINI_API_KEY");
   if (gKey) {
     try {
       const parts = [{ text: systemPrompt + "\n\n" + userPrompt }];
       if (fileBase64 && mimeType) parts.push({ inlineData: { mimeType, data: fileBase64 } });
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${gKey}`, {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(gKey)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } })
+        body: JSON.stringify({
+          contents: [{ role: "user", parts }],
+          generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+        })
       });
       if (r.ok) {
         const j = await r.json();
-        return { data: JSON.parse(j.candidates[0].content.parts[0].text), provider: "Tier 1: Google Gemini (Vercel)" };
+        const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (txt) return { data: parseJsonLoose(txt), provider: "Tier 1: Google Gemini (Vercel)" };
       }
     } catch (_) {}
   }
 
-  const groqKey = process.env.GROQ_API_KEY;
+  const groqKey = envTrim("GROQ_API_KEY");
   if (groqKey && !fileBase64) {
     try {
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -63,12 +107,13 @@ async function callTiers(systemPrompt, userPrompt, fileBase64, mimeType) {
       });
       if (r.ok) {
         const j = await r.json();
-        return { data: JSON.parse(j.choices[0].message.content), provider: "Tier 2: Groq (Vercel)" };
+        const txt = j?.choices?.[0]?.message?.content;
+        if (txt) return { data: parseJsonLoose(txt), provider: "Tier 2: Groq (Vercel)" };
       }
     } catch (_) {}
   }
 
-  const orKey = process.env.OPENROUTER_API_KEY;
+  const orKey = envTrim("OPENROUTER_API_KEY");
   if (orKey) {
     try {
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -81,8 +126,8 @@ async function callTiers(systemPrompt, userPrompt, fileBase64, mimeType) {
       });
       if (r.ok) {
         const j = await r.json();
-        const txt = j.choices[0].message.content.replace(/^```json?\s*|\s*```$/g, "");
-        return { data: JSON.parse(txt), provider: "Tier 3: OpenRouter (Vercel)" };
+        const txt = j?.choices?.[0]?.message?.content;
+        if (txt) return { data: parseJsonLoose(txt), provider: "Tier 3: OpenRouter (Vercel)" };
       }
     } catch (_) {}
   }
@@ -90,31 +135,46 @@ async function callTiers(systemPrompt, userPrompt, fileBase64, mimeType) {
   return { data: null, provider: "Local Deterministic Engine" };
 }
 
+function resolveAction(req, body) {
+  if (req.query && req.query.action) return String(req.query.action).toLowerCase();
+  if (body && body.action) return String(body.action).toLowerCase();
+  const urlPath = String(req.url || "").split("?")[0];
+  const m = urlPath.match(/\/api\/ai\/([^/]+)/i);
+  if (m && m[1]) return m[1].toLowerCase();
+  return req.method === "GET" ? "status" : "verify-invoice";
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  if (req.method === "GET") {
-    return res.status(200).json({
-      gemini: Boolean(process.env.GEMINI_API_KEY),
-      groq: Boolean(process.env.GROQ_API_KEY),
-      openrouter: Boolean(process.env.OPENROUTER_API_KEY),
-      setu: Boolean(process.env.SETU_CLIENT_ID && process.env.SETU_CLIENT_SECRET),
-      gstApi: Boolean((process.env.SETU_CLIENT_ID && process.env.SETU_CLIENT_SECRET) || process.env.GST_API_KEY)
-    });
+  const body = typeof req.body === "string" ? (() => { try { return JSON.parse(req.body); } catch (_) { return {}; } })() : (req.body || {});
+  const action = resolveAction(req, body);
+
+  if (req.method === "GET" || action === "status") {
+    return res.status(200).json(getAiStatus());
   }
-  const body = req.body || {};
-  const action = body.action || "verify-invoice";
+
   if (action === "validate-gstin") {
     return res.status(200).json(validateGstin(body.gstin));
   }
+
   const gstinCheck = body.taxNumber ? validateGstin(body.taxNumber) : null;
-  const sys = "You are ClearLoop's Indian B2B FinTech AI Auditor & Credit Underwriter. Respond strictly in JSON.";
+  let sys = "You are ClearLoop's Indian B2B FinTech AI Auditor & Credit Underwriter. Respond strictly in valid JSON.";
+  if (action === "verify-invoice") {
+    sys += ' Return JSON with keys: verdict ("VERIFIED"|"REVIEW"|"HIGH_RISK"), confidence (0-100), flags (string[]), summary (string).';
+  } else if (action === "underwrite") {
+    sys += ' Return JSON with keys: decision ("APPROVE"|"CONDITIONAL"|"DECLINE"), aiCreditScore (300-900), tier ("AAA"|"AA"|"A"|"BBB"|"BB"), maxLoanLimitLakhs (number), recommendedAprPct (number), ratios ({dscr,currentRatio,debtToEquity,cashflowStability}), strengths (string[]), risks (string[]), underwritingMemo (string).';
+  } else if (action === "optimize") {
+    sys += ' Return JSON with keys: headline (string), estimatedProfitUpliftLakhs (number), priorityActions (string[]), dynamicPricingTiers ([{tier,premiumPct,rationale}]), cashCrunchWatchlist (string[]).';
+  }
+
   const usr = `Action: ${action}. Payload: ${JSON.stringify({ ...body, fileBase64: body.fileBase64 ? "[attached]" : null })}`;
   const out = await callTiers(sys, usr, body.fileBase64, body.mimeType);
   if (out.data) return res.status(200).json({ ...out.data, gstinCheck, provider: out.provider });
+
   return res.status(200).json({
     verdict: gstinCheck && !gstinCheck.validFormat ? "HIGH_RISK" : "REVIEW",
     gstinCheck,
-    summary: "Configure GEMINI_API_KEY / GROQ_API_KEY in Vercel Environment Variables for live AI analysis.",
+    summary: "Configure GEMINI_API_KEY / GROQ_API_KEY / OPENROUTER_API_KEY in Vercel Environment Variables and redeploy for live AI analysis.",
     provider: out.provider
   });
 };

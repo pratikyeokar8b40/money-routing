@@ -1,11 +1,11 @@
 # ClearLoop — Technical Handover Document
 
-**Current Version:** `0.6.4`  
+**Current Version:** `0.6.5`  
 **Last Updated:** `2026-12-24`  
 
 ---
 
-## 1. 3-Tier AI Engine & Indian GSTIN Verification Architecture (v0.6.4)
+## 1. 3-Tier AI Engine & Indian GSTIN Verification Architecture (v0.6.5)
 
 ### 1.1 Backend Modules (`backend/ai_engine.py`, `backend/server.py`, `api/ai.js`)
 - **Zero-dependency Python stdlib (`urllib.request`) + Vercel Node.js (`fetch`)** with automatic 3-tier failover:
@@ -31,7 +31,7 @@
 
 ## 2. Changelog
 
-- **`v0.6.4` (2026-12-24):**
+- **`v0.6.5` (2026-12-24):**
   - Added `backend/ai_engine.py`, `api/ai.js`, and `js/ai-client.js` with 3-tier AI failover (`Gemini → Groq → OpenRouter`) + official Indian GSTIN Luhn mod-36 checksum validator.
   - Added **`AI Risk & Underwriter`** view (Invoice & GSTIN Fraud Verifier, AI NBFC Credit Underwriter, AI Profit & Liquidity Optimizer), inline Client Portal AI verification, Register GSTIN check, and AI Keys modal.
   - Added `sample-imports/sample-balance-sheet-ultratech.txt` and expanded unit tests for GSTIN checksum, invoice audit, underwriting, and profit optimization.
@@ -42,5 +42,8 @@
 - **`v0.2.0` (2026-12-24):** Multi-party consent workflow, CSV upload, Set-Off Certificates.
 - **`v0.1.0` (2026-12-24):** Initial MVP.
 
-### v0.6.4 (2026-12-24)
+### v0.6.5 (2026-12-24)
 - Hotfix: Relative `SQLITE_PATH` values from `.env.local` (e.g. `data/clearloop.db`) now resolve safely against `ROOT_DIR` in `backend/db.py` and `run.py` on Windows/Python 3.14 without `ValueError: not in the subpath`.
+
+### v0.6.5 (2026-12-24)
+- Fixed Vercel Serverless AI & Supabase routing: added `/api/ai/:action` and `/api/state` rewrites in `vercel.json`, upgraded `api/ai.js` to return `activeTier` + `envFilesFound` and route `status`/`verify-invoice`/`underwrite`/`optimize`/`validate-gstin`, added `api/state.js` for Vercel Supabase persistence, and updated `api/health.js`.

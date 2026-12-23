@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ClearLoop v0.6.4 — One-Click Local Live Demo Launcher.
+"""ClearLoop v0.6.5 — One-Click Local Live Demo Launcher.
 
 Usage:
     python3 run.py              # Init DB, start live server, auto-open browser
@@ -59,7 +59,7 @@ def run_tests() -> int:
 def main() -> None:
     load_dotenv(ROOT_DIR / ".env.local")
     load_dotenv(ROOT_DIR / ".env")
-    parser = argparse.ArgumentParser(description="ClearLoop v0.6.4 One-Click Live Demo Runner")
+    parser = argparse.ArgumentParser(description="ClearLoop v0.6.5 One-Click Live Demo Runner")
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")), help="Preferred port (default: 8000)")
     parser.add_argument("--no-browser", action="store_true", help="Do not auto-open the web browser")
     parser.add_argument("--reset", action="store_true", help="Reset database to initial 10-company demo pool before launch")

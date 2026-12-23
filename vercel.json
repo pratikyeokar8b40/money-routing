@@ -3,15 +3,39 @@
   "name": "clearloop",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/api/health", "destination": "/api/health.js" },
-    { "source": "/api/netting", "destination": "/api/netting.js" }
+    {
+      "source": "/api/ai/:action",
+      "destination": "/api/ai.js?action=:action"
+    },
+    {
+      "source": "/api/ai",
+      "destination": "/api/ai.js"
+    },
+    {
+      "source": "/api/state",
+      "destination": "/api/state.js"
+    },
+    {
+      "source": "/api/health",
+      "destination": "/api/health.js"
+    },
+    {
+      "source": "/api/netting",
+      "destination": "/api/netting.js"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
       ]
     }
   ]
