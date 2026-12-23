@@ -1,4 +1,4 @@
-/* ClearLoop v0.6.0 — Full Controller: Payday Clearing, NBFC Bridge Chains, B2B Credit Bureau & Economics */
+/* ClearLoop v0.6.1 — Full Controller: Payday Clearing, NBFC Bridge Chains, B2B Credit Bureau & Economics */
 (function (global) {
   "use strict";
 
@@ -646,7 +646,8 @@
       list.innerHTML =
         "<div class='ai-tier-row'><span><strong>Tier 1:</strong> Google Gemini (Vision + Text)</span><span class='badge " + (st.gemini ? "badge-settled" : "badge-partial") + "'>" + (st.gemini ? "Active" : "Not Set") + "</span></div>" +
         "<div class='ai-tier-row'><span><strong>Tier 2:</strong> Groq (Fast Text + Whisper)</span><span class='badge " + (st.groq ? "badge-settled" : "badge-partial") + "'>" + (st.groq ? "Active" : "Not Set") + "</span></div>" +
-        "<div class='ai-tier-row'><span><strong>Tier 3:</strong> OpenRouter (Backup)</span><span class='badge " + (st.openrouter ? "badge-settled" : "badge-partial") + "'>" + (st.openrouter ? "Active" : "Not Set") + "</span></div>";
+        "<div class='ai-tier-row'><span><strong>Tier 3:</strong> OpenRouter (Backup)</span><span class='badge " + (st.openrouter ? "badge-settled" : "badge-partial") + "'>" + (st.openrouter ? "Active" : "Not Set") + "</span></div>" +
+        "<div class='ai-tier-row'><span><strong>GST / MCA Sandbox API</strong></span><span class='badge " + (st.gstApi ? "badge-settled" : "badge-open") + "'>" + (st.gstApi ? "Active" : "Offline Mod-36") + "</span></div>";
     }
   }
 
@@ -817,36 +818,15 @@
       showToast("Demo pool reset to initial 10 companies & 4 active cycles.");
     });
 
-    // DB Modal
+    // Read-Only DB Status Modal (keys configured via .env.local)
     const dbModal = document.getElementById("db-modal");
     document.getElementById("btn-db-config").addEventListener("click", function () {
-      const cfg = Storage.getSavedSupabaseConfig();
-      document.getElementById("supa-url").value = cfg ? cfg.url : "";
-      document.getElementById("supa-key").value = cfg ? cfg.anonKey : "";
+      const activeEl = document.getElementById("db-modal-active");
+      if (activeEl) activeEl.textContent = Storage.getModeLabel(Storage.getActiveMode());
       dbModal.classList.remove("hidden");
     });
     document.getElementById("btn-close-db").addEventListener("click", () => dbModal.classList.add("hidden"));
     dbModal.addEventListener("click", (e) => { if (e.target.id === "db-modal") dbModal.classList.add("hidden"); });
-    document.getElementById("supabase-form").addEventListener("submit", async function (e) {
-      e.preventDefault();
-      const url = document.getElementById("supa-url").value.trim();
-      const key = document.getElementById("supa-key").value.trim();
-      if (!url || !key) { showToast("Enter both Supabase URL and Anon Key."); return; }
-      Storage.saveSupabaseConfig(url, key);
-      const reloaded = await Storage.initAndLoad(SeedData.getInitialState);
-      state = reloaded.state;
-      dbModal.classList.add("hidden");
-      renderAll();
-      showToast("Connected! Active mode: " + Storage.getModeLabel(reloaded.mode));
-    });
-    document.getElementById("btn-clear-supa").addEventListener("click", async function () {
-      Storage.saveSupabaseConfig("", "");
-      const reloaded = await Storage.initAndLoad(SeedData.getInitialState);
-      state = reloaded.state;
-      dbModal.classList.add("hidden");
-      renderAll();
-      showToast("Disconnected cloud Supabase. Active mode: " + Storage.getModeLabel(reloaded.mode));
-    });
 
     document.getElementById("btn-clear-highlight").addEventListener("click", () => { selectedHighlight = null; renderAdmin(); });
     document.getElementById("btn-reset-layout").addEventListener("click", () => graphView.resetLayout());
@@ -975,28 +955,6 @@
     const btnCloseAi = document.getElementById("btn-close-ai");
     if (btnCloseAi) btnCloseAi.addEventListener("click", () => aiModal.classList.add("hidden"));
     if (aiModal) aiModal.addEventListener("click", (e) => { if (e.target.id === "ai-modal") aiModal.classList.add("hidden"); });
-
-    const aiKeysForm = document.getElementById("ai-keys-form");
-    if (aiKeysForm) {
-      aiKeysForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const payload = {};
-        const g = document.getElementById("key-gemini").value.trim();
-        const q = document.getElementById("key-groq").value.trim();
-        const o = document.getElementById("key-openrouter").value.trim();
-        if (g) payload.GEMINI_API_KEY = g;
-        if (q) payload.GROQ_API_KEY = q;
-        if (o) payload.OPENROUTER_API_KEY = o;
-        try {
-          await AIClient.saveRuntimeKeys(payload);
-          await refreshAiStatusBadge();
-          aiModal.classList.add("hidden");
-          showToast("AI session keys activated!");
-        } catch (err) {
-          showToast("Start via `python run.py` to activate backend AI keys.");
-        }
-      });
-    }
 
     // Inline Client Portal "Verify Bill with AI"
     const btnClientVerify = document.getElementById("btn-client-ai-verify");

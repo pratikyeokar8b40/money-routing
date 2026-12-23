@@ -1,6 +1,6 @@
 # ClearLoop — B2B Multilateral Clearinghouse, NBFC Bridge & AI Credit Engine
 
-**Version:** `0.6.0`  
+**Version:** `0.6.1`  
 **Domain:** B2B FinTech · Multilateral Debt Netting · NBFC LSP · Indian GSTIN Verification · AI Credit Bureau  
 
 ClearLoop unlocks trapped B2B working capital using a **3-Layer Clearing & Credit Architecture** backed by a **3-Tier AI Risk & Underwriting Engine**:
@@ -10,7 +10,7 @@ ClearLoop unlocks trapped B2B working capital using a **3-Layer Clearing & Credi
 
 ---
 
-## What's New in v0.6.0
+## What's New in v0.6.1
 
 - **3-Tier AI Failover Backend (`backend/ai_engine.py` + `api/ai.js`):**
   - **Tier 1:** Google Gemini (`gemini-2.5-flash` via AI Studio) — Multimodal Vision (PDF/Image invoice & balance sheet OCR) + structured JSON.
@@ -22,14 +22,14 @@ ClearLoop unlocks trapped B2B working capital using a **3-Layer Clearing & Credi
   - **AI Invoice & GSTIN Fraud Verifier** (with 1-click *Load Valid Bill* & *Load Tampered Bill* demo presets + PDF/image upload).
   - **AI NBFC Credit Underwriter ("AI B2B CIBIL")** (evaluates Balance Sheets & Bank Statements to output Approve/Conditional/Reject, 300–900 AI Score, DSCR/Current Ratio/Debt-to-Equity, max loan limit, and APR).
   - **AI Profit & Liquidity Strategy Optimizer** (ranks top ROI NBFC chains, recommends dynamic protection premiums, and flags pre-30th cash-crunch companies).
-- **In-App AI Keys Modal (`AI:` button in Topbar):** Inspect live status of all 3 tiers from `.env` or paste session keys on the fly without restarting `run.py`.
+- **In-App AI Keys Modal (`AI:` button in Topbar):** Inspect live status of all 3 tiers from `.env.local` or paste session keys on the fly without restarting `run.py`.
 
 ---
 
 ## Quick Start
 
-### 1. Add Your AI Keys (`.env`)
-Copy `.env.example` to `.env` and add your free keys:
+### 1. Add Your AI Keys (`.env.local`)
+Copy `.env.example` to `.env.local` and add your free keys:
 ```env
 GEMINI_API_KEY=your_google_ai_studio_key
 GROQ_API_KEY=your_groq_key

@@ -1,4 +1,4 @@
-"""ClearLoop v0.6.0 — Live Local HTTP + Persistent DB + 3-Tier AI Verification Server."""
+"""ClearLoop v0.6.1 — Live Local HTTP + Persistent DB + 3-Tier AI Verification Server."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ sys.path.insert(0, str(ROOT_DIR / "backend"))
 from ai_engine import (  # noqa: E402
     get_ai_status,
     optimize_profits_with_ai,
-    set_runtime_keys,
     underwrite_company_with_ai,
     validate_gstin,
     verify_invoice_with_ai,
@@ -106,14 +105,6 @@ def make_handler(store: Any):
                     self._send_json(400, {"error": str(exc)})
                 return
 
-            if self.path == "/api/ai/keys":
-                try:
-                    data = self._read_json()
-                    self._send_json(200, set_runtime_keys(data))
-                except Exception as exc:
-                    self._send_json(400, {"error": str(exc)})
-                return
-
             if self.path == "/api/ai/validate-gstin":
                 try:
                     data = self._read_json()
@@ -159,7 +150,7 @@ def create_server(host: str = "0.0.0.0", port: int = 8000, store: Any = None) ->
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
     srv = create_server("0.0.0.0", port)
-    print(f"ClearLoop v0.6.0 running at http://localhost:{port}")
+    print(f"ClearLoop v0.6.1 running at http://localhost:{port}")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

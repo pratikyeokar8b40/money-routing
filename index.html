@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClearLoop v0.6.0 — B2B Clearinghouse, NBFC Bridge &amp; Credit Bureau</title>
+  <title>ClearLoop v0.6.1 — B2B Clearinghouse, NBFC Bridge &amp; Credit Bureau</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=0.6.0" />
+  <link rel="stylesheet" href="css/styles.css?v=0.6.1" />
 </head>
 <body>
   <div id="app-layout" class="app-layout">
@@ -27,7 +27,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">ClearLoop <span class="version-pill">v0.6.0</span></div>
+          <div class="brand-title">ClearLoop <span class="version-pill">v0.6.1</span></div>
         </div>
       </div>
 
@@ -94,13 +94,13 @@
             <button id="side-nav-db" class="sidebar-link" type="button">
               <span class="sidebar-link-left">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
-                Database / Supabase
+                Database Status
               </span>
             </button>
             <button id="side-nav-ai-keys" class="sidebar-link" type="button">
               <span class="sidebar-link-left">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-                AI Engine Keys
+                AI Engine Status
               </span>
             </button>
             <button id="btn-reset-demo" class="sidebar-link" type="button" title="Restore the initial 10-company demo pool">
@@ -643,7 +643,7 @@
         </main>
 
         <!-- =========================================================
-             VIEW 4: AI RISK, VERIFIER & NBFC CREDIT UNDERWRITER (v0.6.0)
+             VIEW 4: AI RISK, VERIFIER & NBFC CREDIT UNDERWRITER (v0.6.1)
         ========================================================== -->
         <main id="view-ai" class="view">
           <section class="ai-studio-grid">
@@ -755,74 +755,47 @@
     </div>
   </div>
 
-  <!-- Cloud Supabase / Database Settings Modal -->
+  <!-- Read-Only Database Environment Status Modal -->
   <div id="db-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="db-modal-title">
-    <div class="modal-card" style="max-width:540px">
+    <div class="modal-card" style="max-width:520px">
       <div class="modal-header">
-        <h2 id="db-modal-title">Database &amp; Cloud Supabase Settings</h2>
+        <h2 id="db-modal-title">Database Environment Status</h2>
         <button id="btn-close-db" class="btn btn-outline btn-sm">Close</button>
       </div>
-      <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
+        <div class="ai-tier-row">
+          <span><strong>Active Backend</strong></span>
+          <span id="db-modal-active" class="badge badge-settled">Local SQLite</span>
+        </div>
         <p class="panel-sub">
-          Running locally via <code>python run.py</code> persists to <strong>Local SQLite</strong> (<code>data/clearloop.db</code>).
-          To sync live across Vercel or multiple devices, paste your <strong>Supabase Project URL</strong> and <strong>Anon Key</strong> below (after running <code>supabase/schema.sql</code>).
+          Database credentials are managed strictly via <code>.env.local</code> (never entered in the browser).
+          See <code>.env.example</code> to switch between <strong>Local SQLite</strong> (<code>DB_BACKEND=sqlite</code>) and <strong>Cloud Supabase</strong> (<code>DB_BACKEND=supabase</code> + <code>SUPABASE_URL</code> + <code>SUPABASE_ANON_KEY</code>), then restart <code>python run.py</code>.
         </p>
-        <form id="supabase-form" class="form-stack">
-          <div class="form-group">
-            <label class="field-label" for="supa-url">Supabase Project URL</label>
-            <input id="supa-url" type="url" class="text-input" placeholder="https://xxxxx.supabase.co" />
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="supa-key">Supabase Anon Public Key</label>
-            <input id="supa-key" type="password" class="text-input" placeholder="eyJhbGciOiJIUzI1NiIs..." />
-          </div>
-          <div style="display:flex;gap:8px;justify-content:flex-end">
-            <button id="btn-clear-supa" type="button" class="btn btn-destructive btn-sm">Disconnect Cloud</button>
-            <button type="submit" class="btn btn-primary btn-sm">Connect &amp; Sync Supabase</button>
-          </div>
-        </form>
       </div>
     </div>
   </div>
 
-  <!-- 3-Tier AI Engine Keys Modal (v0.6.0) -->
+  <!-- Read-Only 3-Tier AI Engine Status Modal (v0.6.1) -->
   <div id="ai-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
-    <div class="modal-card" style="max-width:560px">
+    <div class="modal-card" style="max-width:540px">
       <div class="modal-header">
-        <h2 id="ai-modal-title">3-Tier AI Engine &amp; Verification Keys</h2>
+        <h2 id="ai-modal-title">3-Tier AI Engine Status (.env.local)</h2>
         <button id="btn-close-ai" class="btn btn-outline btn-sm">Close</button>
       </div>
-      <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
-        <p class="panel-sub">
-          Keys placed in <code>.env</code> are loaded automatically by <code>python run.py</code>. You can also paste keys below for the current local session (kept in Python backend memory only).
-        </p>
+      <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
         <div id="ai-tier-status-list" style="display:flex;flex-direction:column;gap:6px"></div>
-        <form id="ai-keys-form" class="form-stack">
-          <div class="form-group">
-            <label class="field-label" for="key-gemini">Tier 1 — Google Gemini API Key (aistudio.google.com/apikey)</label>
-            <input id="key-gemini" type="password" class="text-input" placeholder="AIzaSy..." />
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="key-groq">Tier 2 — Groq API Key (console.groq.com/keys)</label>
-            <input id="key-groq" type="password" class="text-input" placeholder="gsk_..." />
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="key-openrouter">Tier 3 — OpenRouter API Key (openrouter.ai/keys)</label>
-            <input id="key-openrouter" type="password" class="text-input" placeholder="sk-or-v1-..." />
-          </div>
-          <div style="display:flex;gap:8px;justify-content:flex-end">
-            <button type="submit" class="btn btn-primary btn-sm">Activate Session Keys</button>
-          </div>
-        </form>
+        <p class="panel-sub">
+          API keys are never entered in the dashboard. Copy <code>.env.example</code> to <code>.env.local</code>, add your <code>GEMINI_API_KEY</code>, <code>GROQ_API_KEY</code>, <code>OPENROUTER_API_KEY</code>, or <code>GST_API_KEY</code>, and restart <code>python run.py</code>.
+        </p>
       </div>
     </div>
   </div>
 
-  <script src="js/data.js?v=0.6.0"></script>
-  <script src="js/ai-client.js?v=0.6.0"></script>
-  <script src="js/netting-engine.js?v=0.6.0"></script>
-  <script src="js/storage.js?v=0.6.0"></script>
-  <script src="js/graph.js?v=0.6.0"></script>
-  <script src="js/app.js?v=0.6.0"></script>
+  <script src="js/data.js?v=0.6.1"></script>
+  <script src="js/ai-client.js?v=0.6.1"></script>
+  <script src="js/netting-engine.js?v=0.6.1"></script>
+  <script src="js/storage.js?v=0.6.1"></script>
+  <script src="js/graph.js?v=0.6.1"></script>
+  <script src="js/app.js?v=0.6.1"></script>
 </body>
 </html>

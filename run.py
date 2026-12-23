@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ClearLoop v0.3.0 — One-Click Local Live Demo Launcher.
+"""ClearLoop v0.6.1 — One-Click Local Live Demo Launcher.
 
 Usage:
     python3 run.py              # Init DB, start live server, auto-open browser
@@ -24,6 +24,7 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT_DIR / "backend"))
 
+from ai_engine import get_ai_status  # noqa: E402
 from db import create_store, load_dotenv  # noqa: E402
 from server import create_server  # noqa: E402
 
@@ -56,8 +57,9 @@ def run_tests() -> int:
 
 
 def main() -> None:
+    load_dotenv(ROOT_DIR / ".env.local")
     load_dotenv(ROOT_DIR / ".env")
-    parser = argparse.ArgumentParser(description="ClearLoop v0.3.0 One-Click Live Demo Runner")
+    parser = argparse.ArgumentParser(description="ClearLoop v0.6.1 One-Click Live Demo Runner")
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")), help="Preferred port (default: 8000)")
     parser.add_argument("--no-browser", action="store_true", help="Do not auto-open the web browser")
     parser.add_argument("--reset", action="store_true", help="Reset database to initial 10-company demo pool before launch")
@@ -85,7 +87,9 @@ def main() -> None:
     print("=" * 64)
     print(f"  Local URL   : {local_url}")
     print(f"  Network URL : {lan_url}  (share on hackathon Wi-Fi)")
+    ai_tier = get_ai_status().get("activeTier", "Offline Deterministic Engine")
     print(f"  Database    : {backend_label}")
+    print(f"  AI Engine   : {ai_tier}")
     print(f"  Health API  : {local_url}/api/health")
     print("=" * 64)
     print("  Press Ctrl + C to stop the live demo server.\n")
