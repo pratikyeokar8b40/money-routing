@@ -1,4 +1,4 @@
-/* ClearLoop v0.5.0 — Full Controller: Payday Clearing, NBFC Bridge Chains, B2B Credit Bureau & Economics */
+/* ClearLoop v0.6.0 — Full Controller: Payday Clearing, NBFC Bridge Chains, B2B Credit Bureau & Economics */
 (function (global) {
   "use strict";
 
@@ -6,6 +6,7 @@
   const SeedData = global.ClearLoop.SeedData;
   const GraphView = global.ClearLoop.GraphView;
   const Storage = global.ClearLoop.Storage;
+  const AIClient = global.ClearLoop.AIClient;
 
   let state = SeedData.getInitialState();
   let activeView = "admin";
@@ -109,6 +110,11 @@
         crumb: "Register Company",
         title: "Corporate Onboarding",
         sub: "Enroll a new B2B enterprise into the ClearLoop multilateral clearing & credit pool"
+      },
+      ai: {
+        crumb: "AI Risk & Underwriter",
+        title: "AI Verification, NBFC Underwriter & Profit Optimizer",
+        sub: "3-Tier AI Failover (Gemini → Groq → OpenRouter) + Official Indian GSTIN Luhn mod-36 Checksum Validator"
       }
     }[viewName] || { crumb: "Dashboard", title: "ClearLoop", sub: "" };
     const bc = document.getElementById("breadcrumb-current");
@@ -617,12 +623,56 @@
     ).join("");
   }
 
+  function renderAiCompanySelect() {
+    const sel = document.getElementById("ai-uw-company");
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = state.companies.map((c) =>
+      "<option value='" + c.id + "'" + (c.id === prev ? " selected" : "") + ">" +
+      escapeHtml(c.name) + " (" + escapeHtml(c.gstin) + ")</option>"
+    ).join("");
+  }
+
+  async function refreshAiStatusBadge() {
+    if (!AIClient) return;
+    const st = await AIClient.getStatus();
+    const lbl = document.getElementById("ai-mode-label");
+    const dot = document.getElementById("ai-live-dot");
+    const list = document.getElementById("ai-tier-status-list");
+    const anyLive = st.gemini || st.groq || st.openrouter;
+    if (lbl) lbl.textContent = anyLive ? "AI: " + st.activeTier.replace(/^Tier \d:\s*/, "") : "AI: Offline Rules";
+    if (dot) dot.style.background = anyLive ? "var(--success)" : "var(--warning)";
+    if (list) {
+      list.innerHTML =
+        "<div class='ai-tier-row'><span><strong>Tier 1:</strong> Google Gemini (Vision + Text)</span><span class='badge " + (st.gemini ? "badge-settled" : "badge-partial") + "'>" + (st.gemini ? "Active" : "Not Set") + "</span></div>" +
+        "<div class='ai-tier-row'><span><strong>Tier 2:</strong> Groq (Fast Text + Whisper)</span><span class='badge " + (st.groq ? "badge-settled" : "badge-partial") + "'>" + (st.groq ? "Active" : "Not Set") + "</span></div>" +
+        "<div class='ai-tier-row'><span><strong>Tier 3:</strong> OpenRouter (Backup)</span><span class='badge " + (st.openrouter ? "badge-settled" : "badge-partial") + "'>" + (st.openrouter ? "Active" : "Not Set") + "</span></div>";
+    }
+  }
+
+  function renderVerifyResultHtml(res) {
+    const cls = res.verdict === "VERIFIED" ? "verdict-ok" : res.verdict === "HIGH_RISK" ? "verdict-risk" : "verdict-warn";
+    const gstLine = res.gstinCheck
+      ? "<div><strong>GSTIN Check:</strong> " + escapeHtml(res.gstinCheck.message) + "</div>"
+      : "";
+    const flagsHtml = (res.flags && res.flags.length)
+      ? "<ul class='ai-list'>" + res.flags.map((f) => "<li>" + escapeHtml(f) + "</li>").join("") + "</ul>"
+      : "";
+    return (
+      "<div class='verdict-banner " + cls + "'><span>Verdict: " + escapeHtml(res.verdict) + "</span><span>Confidence: " + (res.confidence || 85) + "%</span></div>" +
+      "<div>" + escapeHtml(res.summary || "") + "</div>" +
+      gstLine + flagsHtml +
+      "<div class='ai-provider-tag'><span>Engine: " + escapeHtml(res.provider || "Deterministic") + "</span></div>"
+    );
+  }
+
   function renderAll() {
     updateDbBadge();
     updateNavBadge();
     renderAdmin();
     renderClient();
     renderRegister();
+    renderAiCompanySelect();
   }
 
   function ingestBulkText(rawText, filename) {
@@ -913,6 +963,199 @@
       showToast(name + " registered into the ClearLoop pool!");
       switchView("client", newId);
     });
+
+    // v0.6.0: AI Engine Status & Keys Modal
+    refreshAiStatusBadge();
+    const aiModal = document.getElementById("ai-modal");
+    const openAiModal = () => { refreshAiStatusBadge(); if (aiModal) aiModal.classList.remove("hidden"); };
+    const btnAiCfg = document.getElementById("btn-ai-config");
+    const sideAiKeys = document.getElementById("side-nav-ai-keys");
+    if (btnAiCfg) btnAiCfg.addEventListener("click", openAiModal);
+    if (sideAiKeys) sideAiKeys.addEventListener("click", openAiModal);
+    const btnCloseAi = document.getElementById("btn-close-ai");
+    if (btnCloseAi) btnCloseAi.addEventListener("click", () => aiModal.classList.add("hidden"));
+    if (aiModal) aiModal.addEventListener("click", (e) => { if (e.target.id === "ai-modal") aiModal.classList.add("hidden"); });
+
+    const aiKeysForm = document.getElementById("ai-keys-form");
+    if (aiKeysForm) {
+      aiKeysForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = {};
+        const g = document.getElementById("key-gemini").value.trim();
+        const q = document.getElementById("key-groq").value.trim();
+        const o = document.getElementById("key-openrouter").value.trim();
+        if (g) payload.GEMINI_API_KEY = g;
+        if (q) payload.GROQ_API_KEY = q;
+        if (o) payload.OPENROUTER_API_KEY = o;
+        try {
+          await AIClient.saveRuntimeKeys(payload);
+          await refreshAiStatusBadge();
+          aiModal.classList.add("hidden");
+          showToast("AI session keys activated!");
+        } catch (err) {
+          showToast("Start via `python run.py` to activate backend AI keys.");
+        }
+      });
+    }
+
+    // Inline Client Portal "Verify Bill with AI"
+    const btnClientVerify = document.getElementById("btn-client-ai-verify");
+    if (btnClientVerify) {
+      btnClientVerify.addEventListener("click", async () => {
+        const out = document.getElementById("client-ai-result");
+        out.classList.remove("hidden");
+        out.innerHTML = "<div class='panel-sub'>Auditing GSTIN checksum &amp; invoice details...</div>";
+        const res = await AIClient.verifyInvoice({
+          invoiceNumber: document.getElementById("inv-number").value.trim(),
+          taxNumber: document.getElementById("inv-tax").value.trim(),
+          amount: parseFloat(document.getElementById("inv-amount").value || "0"),
+          dueDate: document.getElementById("inv-due").value,
+          description: document.getElementById("inv-desc").value.trim(),
+          existingInvoiceNumbers: state.invoices.map((i) => i.invoiceNumber)
+        });
+        out.innerHTML = renderVerifyResultHtml(res);
+      });
+    }
+
+    // Register Company live GSTIN Checksum button
+    const btnRegGstin = document.getElementById("btn-reg-verify-gstin");
+    if (btnRegGstin) {
+      btnRegGstin.addEventListener("click", async () => {
+        const gVal = document.getElementById("reg-gstin").value.trim();
+        const res = await AIClient.validateGstin(gVal);
+        const el = document.getElementById("reg-gstin-result");
+        if (el) {
+          el.textContent = res.message;
+          el.style.color = res.validChecksum ? "var(--success)" : res.validFormat ? "var(--warning)" : "var(--destructive)";
+        }
+      });
+    }
+
+    // AI Studio — Sample Loaders & Invoice Verifier Form
+    const btnSampleValid = document.getElementById("btn-ai-sample-valid");
+    if (btnSampleValid) {
+      btnSampleValid.addEventListener("click", () => {
+        document.getElementById("ai-inv-number").value = "INV/2026/LNT-901";
+        document.getElementById("ai-inv-gstin").value = "27AAACL0140P1Z8";
+        document.getElementById("ai-inv-amount").value = "44";
+        document.getElementById("ai-inv-due").value = "2027-01-30";
+      });
+    }
+    const btnSampleFake = document.getElementById("btn-ai-sample-fake");
+    if (btnSampleFake) {
+      btnSampleFake.addEventListener("click", () => {
+        document.getElementById("ai-inv-number").value = state.invoices[0] ? state.invoices[0].invoiceNumber : "INV/2026/AT-001";
+        document.getElementById("ai-inv-gstin").value = "99ZZZZZ9999Z9Z9";
+        document.getElementById("ai-inv-amount").value = "320";
+        document.getElementById("ai-inv-due").value = "2027-01-30";
+      });
+    }
+    const aiVerifyForm = document.getElementById("ai-verify-form");
+    if (aiVerifyForm) {
+      aiVerifyForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const out = document.getElementById("ai-verify-output");
+        out.classList.remove("hidden");
+        out.innerHTML = "<div class='panel-sub'>Running GSTIN checksum + 3-tier AI invoice audit...</div>";
+        const fileInp = document.getElementById("ai-inv-file");
+        let fileBase64 = null;
+        let mimeType = null;
+        if (fileInp && fileInp.files && fileInp.files[0]) {
+          fileBase64 = await AIClient.readFileAsBase64(fileInp.files[0]);
+          mimeType = fileInp.files[0].type || "application/octet-stream";
+        }
+        const res = await AIClient.verifyInvoice({
+          invoiceNumber: document.getElementById("ai-inv-number").value.trim(),
+          taxNumber: document.getElementById("ai-inv-gstin").value.trim(),
+          amount: parseFloat(document.getElementById("ai-inv-amount").value || "0"),
+          dueDate: document.getElementById("ai-inv-due").value,
+          existingInvoiceNumbers: state.invoices.map((i) => i.invoiceNumber),
+          fileBase64: fileBase64,
+          mimeType: mimeType
+        });
+        out.innerHTML = renderVerifyResultHtml(res);
+      });
+    }
+
+    // AI Studio — NBFC Credit Underwriter
+    const btnSampleBs = document.getElementById("btn-ai-sample-bs");
+    if (btnSampleBs) {
+      btnSampleBs.addEventListener("click", () => {
+        document.getElementById("ai-uw-text").value =
+          "Annual Revenue: ₹6,840 Cr (+11.4% YoY) | EBITDA: ₹1,290 Cr (18.8% Margin) | Net Profit: ₹695 Cr\n" +
+          "Cash & Bank: ₹420 Cr | Current Ratio: 1.54x | Debt-to-Equity: 0.39 | Interest Coverage: 6.97x\n" +
+          "GSTR-1/3B Filings: 12/12 On-Time | Cheque Bounces: 0 | Requested 30th Payday Bridge Line: ₹45 Lakhs";
+      });
+    }
+    const aiUwForm = document.getElementById("ai-underwrite-form");
+    if (aiUwForm) {
+      aiUwForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const out = document.getElementById("ai-uw-output");
+        out.classList.remove("hidden");
+        out.innerHTML = "<div class='panel-sub'>Running AI NBFC Credit Underwriting...</div>";
+        const cid = document.getElementById("ai-uw-company").value;
+        const cMap = companyMap();
+        const balances = Engine.computeCompanyBalances(state.companies, state.invoices);
+        const scores = Engine.computeB2BCreditScores(state.companies, state.invoices, state.settlements, state.bridgeLoans);
+        const fileInp = document.getElementById("ai-uw-file");
+        let fileBase64 = null;
+        let mimeType = null;
+        if (fileInp && fileInp.files && fileInp.files[0]) {
+          const f = fileInp.files[0];
+          if (f.type.startsWith("image/") || f.type === "application/pdf") {
+            fileBase64 = await AIClient.readFileAsBase64(f);
+            mimeType = f.type;
+          }
+        }
+        const res = await AIClient.underwriteCompany({
+          company: cMap[cid],
+          balance: balances[cid],
+          baseCreditScore: scores[cid],
+          financialText: document.getElementById("ai-uw-text").value,
+          fileBase64: fileBase64,
+          mimeType: mimeType
+        });
+        const cls = res.decision === "APPROVE" ? "verdict-ok" : res.decision === "REJECT" ? "verdict-risk" : "verdict-warn";
+        const r = res.ratios || {};
+        out.innerHTML =
+          "<div class='verdict-banner " + cls + "'><span>NBFC Decision: " + escapeHtml(res.decision) + " · Max Limit: ₹" + Number(res.maxLoanLimitLakhs || 0).toFixed(1) + " L @ " + (res.recommendedAprPct || 12) + "%</span><span>AI CIBIL: " + (res.aiCreditScore || 750) + " (" + escapeHtml(res.tier || "A") + ")</span></div>" +
+          "<div class='ratio-grid'>" +
+          "  <div class='ratio-chip'><span>DSCR</span><strong>" + escapeHtml(r.dscr || "—") + "</strong></div>" +
+          "  <div class='ratio-chip'><span>Current Ratio</span><strong>" + escapeHtml(r.currentRatio || "—") + "</strong></div>" +
+          "  <div class='ratio-chip'><span>Debt / Equity</span><strong>" + escapeHtml(r.debtToEquity || "—") + "</strong></div>" +
+          "  <div class='ratio-chip'><span>Cashflow</span><strong>" + escapeHtml(r.cashflowStability || "—") + "</strong></div>" +
+          "</div>" +
+          "<div><strong>Underwriting Memo:</strong> " + escapeHtml(res.underwritingMemo || "") + "</div>" +
+          ((res.strengths && res.strengths.length) ? "<div><strong>Strengths:</strong><ul class='ai-list'>" + res.strengths.map((s) => "<li>" + escapeHtml(s) + "</li>").join("") + "</ul></div>" : "") +
+          ((res.risks && res.risks.length) ? "<div><strong>Risks:</strong><ul class='ai-list'>" + res.risks.map((x) => "<li>" + escapeHtml(x) + "</li>").join("") + "</ul></div>" : "") +
+          "<div class='ai-provider-tag'><span>Engine: " + escapeHtml(res.provider || "Deterministic") + "</span></div>";
+      });
+    }
+
+    // AI Studio — Profit & Liquidity Optimizer
+    const btnOpt = document.getElementById("btn-run-ai-optimize");
+    if (btnOpt) {
+      btnOpt.addEventListener("click", async () => {
+        const out = document.getElementById("ai-opt-output");
+        out.innerHTML = "<div class='panel-sub'>Analyzing closed loops, NBFC open chains, and dynamic protection pricing...</div>";
+        const balances = Engine.computeCompanyBalances(state.companies, state.invoices);
+        const scores = Engine.computeB2BCreditScores(state.companies, state.invoices, state.settlements, state.bridgeLoans);
+        const cycles = Engine.findCycles(state.invoices, 6);
+        const chains = Engine.findOpenChains(state.invoices, 2, 4);
+        const econ = Engine.computePlatformEconomics(state.invoices, state.settlements, state.bridgeLoans);
+        const res = await AIClient.optimizeProfits({ cycles: cycles, chains: chains, economics: econ, creditScores: scores, balances: balances });
+        const tiersHtml = (res.dynamicPricingTiers || []).map((t) =>
+          "<div class='ai-tier-row'><span><strong>" + escapeHtml(t.tier) + "</strong> — " + escapeHtml(t.rationale) + "</span><span class='badge badge-settled'>" + escapeHtml(t.premiumPct) + "</span></div>"
+        ).join("");
+        out.innerHTML =
+          "<div class='verdict-banner verdict-ok'><span>" + escapeHtml(res.headline || "AI Strategy Ready") + "</span><span>Est. Uplift: +₹" + Number(res.estimatedProfitUpliftLakhs || 0).toFixed(2) + " L</span></div>" +
+          "<div><strong>Priority Revenue &amp; Clearing Actions:</strong><ul class='ai-list'>" + (res.priorityActions || []).map((a) => "<li>" + escapeHtml(a) + "</li>").join("") + "</ul></div>" +
+          (tiersHtml ? "<div style='display:flex;flex-direction:column;gap:6px'><strong>Dynamic Protection Premium Tiers:</strong>" + tiersHtml + "</div>" : "") +
+          ((res.cashCrunchWatchlist && res.cashCrunchWatchlist.length) ? "<div><strong>Pre-30th Cash-Crunch Watchlist:</strong><ul class='ai-list'>" + res.cashCrunchWatchlist.map((w) => "<li>" + escapeHtml(w) + "</li>").join("") + "</ul></div>" : "") +
+          "<div class='ai-provider-tag'><span>Engine: " + escapeHtml(res.provider || "Deterministic") + "</span></div>";
+      });
+    }
 
     renderAll();
   }

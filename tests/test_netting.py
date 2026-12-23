@@ -141,5 +141,51 @@ class TestClearLoopV030(unittest.TestCase):
             self.assertEqual(len(reset["companies"]), 10)
 
 
+
+class TestClearLoopV060AI(unittest.TestCase):
+    def test_gstin_checksum_and_state_decode(self) -> None:
+        from ai_engine import compute_gstin_checksum, validate_gstin
+        base14 = "27AAACL0140P1Z"
+        chk = compute_gstin_checksum(base14)
+        valid = validate_gstin(base14 + chk)
+        self.assertTrue(valid["validFormat"])
+        self.assertTrue(valid["validChecksum"])
+        self.assertEqual(valid["stateName"], "Maharashtra")
+
+        bad = validate_gstin("99ZZZZZ9999Z9Z9")
+        self.assertFalse(bad["validChecksum"])
+
+    def test_ai_verify_invoice_flags_duplicates_and_bad_gstin(self) -> None:
+        from ai_engine import verify_invoice_with_ai
+        res = verify_invoice_with_ai({
+            "invoiceNumber": "INV/DUP/1",
+            "taxNumber": "99ZZZZZ9999Z9Z9",
+            "amount": 320,
+            "existingInvoiceNumbers": ["INV/DUP/1"],
+        })
+        self.assertEqual(res["verdict"], "HIGH_RISK")
+        self.assertGreaterEqual(len(res["flags"]), 2)
+
+    def test_ai_underwrite_and_optimize_offline_fallback(self) -> None:
+        from ai_engine import optimize_profits_with_ai, underwrite_company_with_ai
+        uw = underwrite_company_with_ai({
+            "company": {"id": "ULTRATECH", "name": "UltraTech Cement Ltd"},
+            "balance": {"receivables": 120, "payables": 60, "settledVolume": 90},
+            "baseCreditScore": {"score": 780, "creditLimit": 120, "interestRate": 11.25},
+            "financialText": "Strong EBITDA margin 18.8% and net profit.",
+        })
+        self.assertIn(uw["decision"], ("APPROVE", "CONDITIONAL", "REJECT"))
+        self.assertGreaterEqual(uw["aiCreditScore"], 300)
+        self.assertLessEqual(uw["aiCreditScore"], 900)
+
+        opt = optimize_profits_with_ai({
+            "cycles": [{"nodes": ["AIRTEL", "LNT", "ULTRATECH"], "grossCleared": 105}],
+            "chains": [{"nodes": ["LNT", "JIO", "AIRTEL"], "loanAmount": 30, "grossCleared": 60, "capitalMultiplier": 2}],
+            "balances": {"LNT": {"netPosition": -40}},
+        })
+        self.assertGreater(opt["estimatedProfitUpliftLakhs"], 0)
+        self.assertTrue(len(opt["priorityActions"]) >= 2)
+
+
 if __name__ == "__main__":
     unittest.main()

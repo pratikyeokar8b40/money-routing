@@ -1,0 +1,19 @@
+FY 2025-26 Condensed Balance Sheet & Banking Summary — UltraTech Cement Ltd (Sample Hackathon Input)
+GSTIN: 27AAACU0196K1Z4 | Sector: Building Materials | HQ: Mumbai
+
+1. Profit & Loss Highlights (INR Crores)
+- Annual Revenue (TTM): ₹6,840 Cr (+11.4% YoY)
+- EBITDA: ₹1,290 Cr (18.8% Margin)
+- Net Profit (PAT): ₹695 Cr
+- Interest Expense: ₹185 Cr (Interest Coverage: 6.97x)
+
+2. Balance Sheet & Liquidity Snapshot (INR Crores)
+- Cash & Bank Equivalents: ₹420 Cr
+- Trade Receivables (< 60 days): ₹710 Cr
+- Current Assets: ₹1,680 Cr | Current Liabilities: ₹1,090 Cr (Current Ratio: 1.54x)
+- Total Debt: ₹1,120 Cr | Shareholders' Equity: ₹2,840 Cr (Debt-to-Equity: 0.39)
+
+3. Banking & GST Compliance (Last 12 Months)
+- GSTR-1 / GSTR-3B Filings: 12/12 On-Time (Zero Late Fees)
+- Average Monthly Bank Inflows: ₹565 Cr | Cheque Bounces / NACH Returns: 0
+- Requested NBFC Closed-Loop Escrow Bridge Line: ₹45 Lakhs for 30th Payday Clearing Window

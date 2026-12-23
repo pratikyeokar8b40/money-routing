@@ -1,4 +1,4 @@
-/* ClearLoop v0.5.0 — DropX Admin SaaS UI Design System (Light & Dark Mode) */
+/* ClearLoop v0.6.0 — DropX Admin SaaS UI Design System (Light & Dark Mode) */
 :root {
   --background: #f9fafb;
   --foreground: #111827;
@@ -1475,5 +1475,141 @@ body {
   }
   .topbar-search {
     display: none;
+  }
+}
+
+/* =========================================================
+   AI RISK, VERIFIER & NBFC UNDERWRITER STUDIO (v0.6.0)
+========================================================= */
+.ai-studio-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.textarea-input {
+  width: 100%;
+  min-height: 112px;
+  background-color: var(--background);
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  color: var(--foreground);
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 19px;
+  resize: vertical;
+  outline: none;
+}
+
+.textarea-input:focus {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 22%, transparent);
+}
+
+.ai-result-box {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.verdict-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.verdict-ok {
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid var(--success);
+}
+
+.verdict-warn {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border: 1px solid var(--warning);
+}
+
+.verdict-risk {
+  background: var(--destructive-bg);
+  color: var(--destructive);
+  border: 1px solid var(--destructive);
+}
+
+.ratio-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ratio-chip {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ratio-chip span {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.ratio-chip strong {
+  font-size: 14px;
+  color: var(--foreground);
+}
+
+.ai-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--foreground);
+}
+
+.ai-provider-tag {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.ai-tier-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+
+@media (max-width: 1120px) {
+  .ai-studio-grid {
+    grid-template-columns: 1fr;
+  }
+  .ratio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -1,40 +1,43 @@
 # ClearLoop — Technical Handover Document
 
-**Current Version:** `0.5.0`  
+**Current Version:** `0.6.0`  
 **Last Updated:** `2026-12-24`  
 
 ---
 
-## 1. UI Design System (v0.5.0 — DropX Admin SaaS)
+## 1. 3-Tier AI Engine & Indian GSTIN Verification Architecture (v0.6.0)
 
-ClearLoop `v0.5.0` implements the **DropX Admin SaaS UI Design System**:
-- **Color Tokens (`css/styles.css`):** Full `:root` (Light Mode default: `#f9fafb` background, `#ffffff` cards/sidebar, `#e5e7eb` borders, `#6366f1` indigo primary) and `.dark` (Dark Mode: `#0f172a` background, `#1e293b` cards/sidebar, `#334155` borders and `--accent` for visible button contrast on dark cards). Theme persists in `localStorage.clearloop_theme`.
-- **Typography:** Loads `Geist` (`400;500;600;700`) via Google Fonts with `system-ui, sans-serif` fallback.
-- **App Shell (`index.html`):**
-  - `252px` fixed collapsible left `<aside class="sidebar">` (collapses on desktop via `#btn-sidebar-toggle`, slides as drawer below `1024px` with `#sidebar-overlay`).
-  - `69px` sticky translucent `<header class="topbar">` (`backdrop-filter: blur(12px)`) with `Ctrl+K` live company filter (`#topbar-search`), DB status button, Light/Dark toggle (`#btn-theme-toggle`), Fullscreen toggle (`#btn-fullscreen`), and user pill.
-  - Breadcrumb + dynamic `<h1>` page header updated by `switchView()`.
-- **KPI Cards & Buttons:** 4-column `135deg` gradient stat cards (`.gradient-primary`, `.gradient-danger`, `.gradient-ocean`, `.gradient-success`) with `#ffffff` text and zero border/shadow; flat shadowless `8px` radius buttons with `150ms` transitions.
-- **Theme-Aware Canvas Graph (`js/graph.js`):** Reads `document.documentElement.classList.contains("dark")` on every `render()` call so grid lines, node fills, outer name pills, and edge amount pills automatically adapt to Light and Dark mode.
+### 1.1 Backend Modules (`backend/ai_engine.py`, `backend/server.py`, `api/ai.js`)
+- **Zero-dependency Python stdlib (`urllib.request`) + Vercel Node.js (`fetch`)** with automatic 3-tier failover:
+  1. **Tier 1:** Google Gemini (`gemini-2.5-flash` via `GEMINI_API_KEY`) — Text + Multimodal Vision (PDF/Image base64).
+  2. **Tier 2:** Groq (`llama-3.3-70b-versatile` via `GROQ_API_KEY`) — Ultra-fast text failover.
+  3. **Tier 3:** OpenRouter (`google/gemini-2.0-flash-exp:free` via `OPENROUTER_API_KEY`) — Vision + Text safety-net backup.
+  4. **Tier 0:** Offline deterministic financial/GSTIN rule engine (guarantees zero crashes when keys are absent).
+- **Official Indian GSTIN Validator (`validate_gstin`):** Checks 15-char regex, decodes State Code (`01`–`38`), decodes 4th PAN character (`C`/`P`/`F`/`T`/`H`), and validates the official **GSTN Luhn mod-36 checksum** at character 15.
+- **API Endpoints:**
+  - `GET /api/ai/status` — Active tier status booleans (never leaks keys).
+  - `POST /api/ai/keys` — Optional in-memory runtime session key overrides.
+  - `POST /api/ai/validate-gstin` — Instant GSTIN checksum & metadata decode.
+  - `POST /api/ai/verify-invoice` — Deterministic GSTIN/duplicate check + Vision/Text AI fraud audit.
+  - `POST /api/ai/underwrite` — Balance Sheet / Bank Statement + ClearLoop ledger → NBFC Credit Decision, 300–900 AI score, DSCR/Current Ratio/D-E, max loan limit, APR.
+  - `POST /api/ai/optimize` — Ranks highest-ROI NBFC chains, dynamic protection pricing tiers, and pre-30th cash-crunch watchlist.
+
+### 1.2 Frontend Integration (`js/ai-client.js`, `index.html`, `js/app.js`)
+- New DropX-styled **`AI Risk & Underwriter`** view (`#view-ai`) with 3 cards: Invoice & GSTIN Verifier, NBFC Credit Underwriter, and Profit & Liquidity Optimizer.
+- Embedded **"Verify Bill with AI"** inside Client Portal's invoice form and **"Verify GSTIN"** inside Company Registration.
+- Topbar **`AI:`** pill opens `#ai-modal` to view active tiers or paste runtime keys.
 
 ---
 
-## 2. Core Financial Engine & Bulk Import (Preserved 100%)
+## 2. Changelog
 
-1. **Multilateral Netting (Closed Cycles):** $A \to B \to C \to A$ cleared with ₹0 cash movement (0.20% clearing fee, strict net-position invariance).
-2. **Closed-Loop Escrow NBFC Bridge Lending (Open Chains):** $A \to B \to C \to D$ financed via 1 NBFC loan to $A$ disbursed via escrow to $D$ ($k\times$ capital multiplier, 1.50% LSP commission).
-3. **Trade Credit Protection Pool (0.75%) & B2B Credit Bureau ("CIBIL for B2B", 300–900)** + **30th-of-Month Payday Clearing Run**.
-4. **Unified Bulk Import (`Engine.parseBulkImport`):** Supports Client CSV (`sample-imports/airtel-erp-invoices.csv`), Network CSV (`sample-imports/network-new-cycle-invoices.csv`), and JSON batches (`sample-imports/hackathon-demo-batch.json`).
-
----
-
-## 3. Changelog
-
-- **`v0.5.0` (2026-12-24):**
-  - Applied the **DropX Admin SaaS UI Design System** across `index.html`, `css/styles.css`, `js/graph.js`, and `js/app.js` (Light + Dark theme toggle, 252px collapsible sidebar, 69px sticky translucent topbar, Geist font, 135° gradient KPI cards, flat button system, `Ctrl+K` live company filter, theme-aware Canvas graph).
-  - Updated cache-busting query params to `?v=0.5.0`.
-- **`v0.4.1` (2026-12-24):** Zero-overflow graph labels (inner tickers + external pill badges), unified Admin + Client CSV/JSON bulk import, 3 files in `sample-imports/`, CSS/JS cache-busting.
+- **`v0.6.0` (2026-12-24):**
+  - Added `backend/ai_engine.py`, `api/ai.js`, and `js/ai-client.js` with 3-tier AI failover (`Gemini → Groq → OpenRouter`) + official Indian GSTIN Luhn mod-36 checksum validator.
+  - Added **`AI Risk & Underwriter`** view (Invoice & GSTIN Fraud Verifier, AI NBFC Credit Underwriter, AI Profit & Liquidity Optimizer), inline Client Portal AI verification, Register GSTIN check, and AI Keys modal.
+  - Added `sample-imports/sample-balance-sheet-ultratech.txt` and expanded unit tests for GSTIN checksum, invoice audit, underwriting, and profit optimization.
+- **`v0.5.0` (2026-12-24):** Full DropX Admin SaaS UI redesign (Light & Dark themes, 252px sidebar, 69px sticky topbar, Geist font, 135° gradient KPI cards, theme-aware Canvas graph).
+- **`v0.4.1` (2026-12-24):** Zero-overflow graph labels, unified Admin + Client CSV/JSON bulk import, 3 files in `sample-imports/`.
 - **`v0.4.0` (2026-12-24):** Open-Chain NBFC Bridge Loan engine, B2B Credit Bureau (300–900), 30th-of-Month Payday Clearing Run, Platform Economics bar.
-- **`v0.3.0` (2026-12-24):** `.gitignore`, `vercel.json`, Vercel serverless APIs, local SQLite DB, Cloud Supabase schema & adapter, one-click `run.py` launcher.
-- **`v0.2.0` (2026-12-24):** Multi-party treasury consent workflow, CSV bulk upload, Set-Off Certificates, Working Capital Impact bar.
+- **`v0.3.0` (2026-12-24):** `.gitignore`, `vercel.json`, SQLite + Supabase DB, one-click `run.py`.
+- **`v0.2.0` (2026-12-24):** Multi-party consent workflow, CSV upload, Set-Off Certificates.
 - **`v0.1.0` (2026-12-24):** Initial MVP.

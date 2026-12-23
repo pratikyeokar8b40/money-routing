@@ -1,38 +1,44 @@
-# ClearLoop — B2B Multilateral Clearinghouse, NBFC Bridge & B2B Credit Bureau
+# ClearLoop — B2B Multilateral Clearinghouse, NBFC Bridge & AI Credit Engine
 
-**Version:** `0.5.0`  
-**Domain:** B2B FinTech · Multilateral Debt Netting · Trade Credit Protection · NBFC LSP & B2B Credit Bureau  
+**Version:** `0.6.0`  
+**Domain:** B2B FinTech · Multilateral Debt Netting · NBFC LSP · Indian GSTIN Verification · AI Credit Bureau  
 
-ClearLoop unlocks trapped B2B working capital using a **3-Layer Clearing & Credit Architecture**:
+ClearLoop unlocks trapped B2B working capital using a **3-Layer Clearing & Credit Architecture** backed by a **3-Tier AI Risk & Underwriting Engine**:
 1. **Zero-Cash Closed Loops (`A → B → C → A`):** Pure multilateral debt netting with ₹0 cash movement.
-2. **NBFC Bridge-Financed Open Chains (`A → B → C → D`):** When a loop doesn't close, ClearLoop originates **one single closed-loop escrow loan** from a partner NBFC / Small Finance Bank to `A` (disbursed directly to `D`), clearing the entire chain with a **2x–5x Capital Multiplier**.
-3. **Protection Premium Pool + "CIBIL for B2B":** Enterprises pay a protection premium for guaranteed on-time settlement on **30th-of-Month Payday Clearing Runs**, while live payment behavior powers a real-time **B2B Credit Score (300–900)** licensed to NBFCs.
+2. **NBFC Bridge-Financed Open Chains (`A → B → C → D`):** Originates one closed-loop escrow loan from a partner NBFC / Small Finance Bank to `A` (disbursed directly to `D`), clearing the entire chain with a **2x–5x Capital Multiplier**.
+3. **Protection Premium Pool + AI B2B Credit Bureau ("CIBIL for B2B"):** Enterprises pay a risk-tiered protection premium for on-time settlement on **30th-of-Month Payday Clearing Runs**, while AI audits invoices, GSTINs, and balance sheets.
 
 ---
 
-## What's New in v0.5.0
+## What's New in v0.6.0
 
-- **DropX Admin SaaS UI Redesign:** Rebuilt the entire interface using the **DropX Admin SaaS Design System**:
-  - **Light & Dark Mode Toggle:** Clean Light Mode default (`#f9fafb` canvas, `#ffffff` cards, `#6366f1` indigo accents) + full Dark Mode (`.dark` `#0f172a` / `#1e293b` with `#334155` dark-card contrast fix), persisted in `localStorage` and mirrored live on the HTML5 Canvas payment graph.
-  - **252px Collapsible Left Sidebar & 69px Sticky Translucent Topbar:** Grouped navigation (`Clearinghouse`, `Operations`, `Infrastructure`), `Ctrl+K` live company/GSTIN search bar, fullscreen toggle, DB status pill, and breadcrumbs.
-  - **135° Gradient KPI Stat Cards & Flat Button System:** Executive indigo, ocean, emerald, and crimson gradient KPI cards, Geist typography, `12px` card radii, `8px` flat shadowless buttons, and rounded `8px` liquidity progress bars.
-- **All v0.4.1 Capabilities Preserved:** Unified Admin + Client CSV/JSON bulk import (`sample-imports/`), zero-overflow graph labels, NBFC bridge lending, 30th Payday Clearing Run, SQLite + Supabase persistence, and downloadable Set-Off Certificates.
+- **3-Tier AI Failover Backend (`backend/ai_engine.py` + `api/ai.js`):**
+  - **Tier 1:** Google Gemini (`gemini-2.5-flash` via AI Studio) — Multimodal Vision (PDF/Image invoice & balance sheet OCR) + structured JSON.
+  - **Tier 2:** Groq (`llama-3.3-70b-versatile`) — Ultra-fast sub-second text failover.
+  - **Tier 3:** OpenRouter (Free Vision + Text) — Safety-net failover if Tier 1/2 hit rate limits.
+  - **Tier 0 (Offline Deterministic Fallback):** Runs cleanly with zero crashes even when no API keys are configured yet.
+- **Official Indian GSTIN Luhn Mod-36 Validator:** Validates 15-character GSTIN structure, decodes Indian State Code (`01`–`38`) & PAN entity type (`C`/`P`/`F`), and mathematically checks the 15th checksum digit—live inside **AI Risk & Underwriter**, **Client Portal**, and **Register Company**.
+- **AI Risk & Underwriter Studio (`AI Risk & Underwriter` sidebar view):**
+  - **AI Invoice & GSTIN Fraud Verifier** (with 1-click *Load Valid Bill* & *Load Tampered Bill* demo presets + PDF/image upload).
+  - **AI NBFC Credit Underwriter ("AI B2B CIBIL")** (evaluates Balance Sheets & Bank Statements to output Approve/Conditional/Reject, 300–900 AI Score, DSCR/Current Ratio/Debt-to-Equity, max loan limit, and APR).
+  - **AI Profit & Liquidity Strategy Optimizer** (ranks top ROI NBFC chains, recommends dynamic protection premiums, and flags pre-30th cash-crunch companies).
+- **In-App AI Keys Modal (`AI:` button in Topbar):** Inspect live status of all 3 tiers from `.env` or paste session keys on the fly without restarting `run.py`.
 
 ---
 
 ## Quick Start
 
-### 1. One-Click Local Live Demo
+### 1. Add Your AI Keys (`.env`)
+Copy `.env.example` to `.env` and add your free keys:
+```env
+GEMINI_API_KEY=your_google_ai_studio_key
+GROQ_API_KEY=your_groq_key
+OPENROUTER_API_KEY=your_openrouter_key
+```
+*(Or paste them into the **`AI:`** button in the topbar after launching.)*
+
+### 2. One-Click Local Live Demo
 ```bash
 python run.py
 ```
 Flags: `python run.py --reset` (reset SQLite demo DB), `python run.py --test` (run all automated tests).
-
-### 2. Sample Bulk Imports (`sample-imports/`)
-- `sample-imports/hackathon-demo-batch.json` — Registers **Wipro & Adani Ports** + 3 invoices forming a live loop.
-- `sample-imports/network-new-cycle-invoices.csv` — Admin Network CSV (`fromId,toId`) adding 4 invoices.
-- `sample-imports/airtel-erp-invoices.csv` — Client Portal CSV (`direction,counterpartyId`) for Airtel.
-
-### 3. Cloud Supabase & Vercel
-- Run `supabase/schema.sql` in Supabase SQL Editor and connect via the top-bar **`DB:`** button or `.env`.
-- Deploy with `npx vercel --prod`.

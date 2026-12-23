@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClearLoop v0.5.0 — B2B Clearinghouse, NBFC Bridge &amp; Credit Bureau</title>
+  <title>ClearLoop v0.6.0 — B2B Clearinghouse, NBFC Bridge &amp; Credit Bureau</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=0.5.0" />
+  <link rel="stylesheet" href="css/styles.css?v=0.6.0" />
 </head>
 <body>
   <div id="app-layout" class="app-layout">
@@ -27,7 +27,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">ClearLoop <span class="version-pill">v0.5.0</span></div>
+          <div class="brand-title">ClearLoop <span class="version-pill">v0.6.0</span></div>
         </div>
       </div>
 
@@ -53,6 +53,13 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
                 Register Company
               </span>
+            </button>
+            <button class="sidebar-link nav-tab" data-view="ai" role="tab" aria-selected="false">
+              <span class="sidebar-link-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>
+                AI Risk &amp; Underwriter
+              </span>
+              <span class="version-pill">AI</span>
             </button>
           </div>
         </div>
@@ -90,6 +97,12 @@
                 Database / Supabase
               </span>
             </button>
+            <button id="side-nav-ai-keys" class="sidebar-link" type="button">
+              <span class="sidebar-link-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                AI Engine Keys
+              </span>
+            </button>
             <button id="btn-reset-demo" class="sidebar-link" type="button" title="Restore the initial 10-company demo pool">
               <span class="sidebar-link-left">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
@@ -122,6 +135,10 @@
         </div>
 
         <div class="topbar-right">
+          <button id="btn-ai-config" class="topbar-db-pill" type="button" title="Configure 3-Tier AI Failover Keys (Gemini / Groq / OpenRouter)">
+            <span id="ai-live-dot" class="db-live-dot" style="background:var(--primary)"></span>
+            <span id="ai-mode-label">AI: Checking...</span>
+          </button>
           <button id="btn-db-config" class="topbar-db-pill" type="button" title="Configure Cloud Supabase or view active database">
             <span class="db-live-dot"></span>
             <span id="db-mode-label">DB: Connecting...</span>
@@ -465,9 +482,15 @@
                     <input id="inv-desc" type="text" class="text-input" placeholder="e.g. Q4 Bulk Cement Supply / Leased Fiber Lines" />
                   </div>
 
-                  <button type="submit" class="btn btn-primary btn-full">
-                    Submit Invoice to Clearing Pool
-                  </button>
+                  <div style="display:flex;gap:8px">
+                    <button id="btn-client-ai-verify" type="button" class="btn btn-outline" style="flex:1">
+                      Verify Bill with AI
+                    </button>
+                    <button type="submit" class="btn btn-primary" style="flex:1.4">
+                      Submit Invoice to Pool
+                    </button>
+                  </div>
+                  <div id="client-ai-result" class="ai-result-box hidden"></div>
                 </form>
               </div>
 
@@ -570,7 +593,10 @@
                   <div class="form-group">
                     <label class="field-label" for="reg-gstin">GSTIN / Tax Registration Number</label>
                     <input id="reg-gstin" type="text" class="text-input" placeholder="e.g. 29AAACW0387R1Z2" maxlength="15" required />
-                    <span class="field-hint">15-character Indian GSTIN (or corporate tax ID)</span>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px">
+                      <span id="reg-gstin-result" class="field-hint">15-char Indian GSTIN (Luhn mod-36 verified)</span>
+                      <button id="btn-reg-verify-gstin" type="button" class="btn btn-outline btn-xs">Verify GSTIN</button>
+                    </div>
                   </div>
                   <div class="form-group">
                     <label class="field-label" for="reg-sector">Industry Sector</label>
@@ -614,6 +640,102 @@
               <div id="registered-directory" class="directory-grid"></div>
             </div>
           </div>
+        </main>
+
+        <!-- =========================================================
+             VIEW 4: AI RISK, VERIFIER & NBFC CREDIT UNDERWRITER (v0.6.0)
+        ========================================================== -->
+        <main id="view-ai" class="view">
+          <section class="ai-studio-grid">
+            <!-- Card 1: AI Invoice & GSTIN Fraud Verifier -->
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>AI Invoice &amp; GSTIN Fraud Verifier</h2>
+                  <p class="panel-sub">Upload a GST bill PDF/image or enter fields for Luhn mod-36 GSTIN checksum + Gemini Vision audit</p>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button id="btn-ai-sample-valid" type="button" class="btn btn-outline btn-xs">Load Valid Bill</button>
+                  <button id="btn-ai-sample-fake" type="button" class="btn btn-outline btn-xs">Load Tampered Bill</button>
+                </div>
+              </div>
+              <form id="ai-verify-form" class="form-stack">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="field-label" for="ai-inv-number">Invoice Number</label>
+                    <input id="ai-inv-number" type="text" class="text-input" placeholder="e.g. INV/2026/AT-882" />
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="ai-inv-gstin">Supplier GSTIN (15 chars)</label>
+                    <input id="ai-inv-gstin" type="text" class="text-input" placeholder="e.g. 27AAACL0140P1Z8" maxlength="15" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="field-label" for="ai-inv-amount">Amount (₹ Lakhs)</label>
+                    <input id="ai-inv-amount" type="number" step="0.5" class="text-input" placeholder="e.g. 42" />
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="ai-inv-due">Due Date</label>
+                    <input id="ai-inv-due" type="date" class="text-input" value="2027-01-30" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="field-label" for="ai-inv-file">Optional: Upload GST Invoice Image / PDF (Gemini Vision OCR)</label>
+                  <input id="ai-inv-file" type="file" accept="image/*,.pdf" class="file-input" />
+                </div>
+                <button id="btn-run-ai-verify" type="submit" class="btn btn-primary btn-full">
+                  Audit Invoice &amp; GSTIN with AI
+                </button>
+              </form>
+              <div id="ai-verify-output" class="ai-result-box hidden"></div>
+            </div>
+
+            <!-- Card 2: AI NBFC Credit Underwriter ("AI B2B CIBIL") -->
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>AI NBFC Credit Underwriter ("AI B2B CIBIL")</h2>
+                  <p class="panel-sub">Evaluate Balance Sheets, Bank Statements &amp; ClearLoop ledger to score NBFC Bridge Loan eligibility</p>
+                </div>
+                <button id="btn-ai-sample-bs" type="button" class="btn btn-outline btn-xs">Load Sample Balance Sheet</button>
+              </div>
+              <form id="ai-underwrite-form" class="form-stack">
+                <div class="form-group">
+                  <label class="field-label" for="ai-uw-company">Select Company to Underwrite</label>
+                  <select id="ai-uw-company" class="select-input"></select>
+                </div>
+                <div class="form-group">
+                  <label class="field-label" for="ai-uw-text">Balance Sheet / P&amp;L / Bank Statement Summary</label>
+                  <textarea id="ai-uw-text" class="textarea-input" placeholder="Paste key revenue, EBITDA, cash balance, GST filing compliance, or load the sample balance sheet..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label class="field-label" for="ai-uw-file">Optional: Attach Balance Sheet PDF / Image</label>
+                  <input id="ai-uw-file" type="file" accept="image/*,.pdf,.txt,.csv" class="file-input" />
+                </div>
+                <button id="btn-run-ai-uw" type="submit" class="btn btn-success btn-full">
+                  Run AI NBFC Credit Underwriting
+                </button>
+              </form>
+              <div id="ai-uw-output" class="ai-result-box hidden"></div>
+            </div>
+          </section>
+
+          <!-- Card 3: AI Profit & Liquidity Strategy Optimizer (Full Width) -->
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>AI Profit &amp; Clearing Strategy Optimizer</h2>
+                <p class="panel-sub">Ranks highest-ROI NBFC bridge chains, recommends dynamic protection premiums, and flags pre-30th cash-crunch companies</p>
+              </div>
+              <button id="btn-run-ai-optimize" type="button" class="btn btn-primary">
+                Generate AI Profit &amp; Liquidity Plan
+              </button>
+            </div>
+            <div id="ai-opt-output" class="ai-result-box">
+              <div class="empty-state">Click <strong>Generate AI Profit &amp; Liquidity Plan</strong> to analyze the live payment graph and maximize ClearLoop clearing + NBFC commission revenue.</div>
+            </div>
+          </section>
         </main>
       </div>
     </div>
@@ -663,10 +785,44 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=0.5.0"></script>
-  <script src="js/netting-engine.js?v=0.5.0"></script>
-  <script src="js/storage.js?v=0.5.0"></script>
-  <script src="js/graph.js?v=0.5.0"></script>
-  <script src="js/app.js?v=0.5.0"></script>
+  <!-- 3-Tier AI Engine Keys Modal (v0.6.0) -->
+  <div id="ai-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
+    <div class="modal-card" style="max-width:560px">
+      <div class="modal-header">
+        <h2 id="ai-modal-title">3-Tier AI Engine &amp; Verification Keys</h2>
+        <button id="btn-close-ai" class="btn btn-outline btn-sm">Close</button>
+      </div>
+      <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+        <p class="panel-sub">
+          Keys placed in <code>.env</code> are loaded automatically by <code>python run.py</code>. You can also paste keys below for the current local session (kept in Python backend memory only).
+        </p>
+        <div id="ai-tier-status-list" style="display:flex;flex-direction:column;gap:6px"></div>
+        <form id="ai-keys-form" class="form-stack">
+          <div class="form-group">
+            <label class="field-label" for="key-gemini">Tier 1 — Google Gemini API Key (aistudio.google.com/apikey)</label>
+            <input id="key-gemini" type="password" class="text-input" placeholder="AIzaSy..." />
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="key-groq">Tier 2 — Groq API Key (console.groq.com/keys)</label>
+            <input id="key-groq" type="password" class="text-input" placeholder="gsk_..." />
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="key-openrouter">Tier 3 — OpenRouter API Key (openrouter.ai/keys)</label>
+            <input id="key-openrouter" type="password" class="text-input" placeholder="sk-or-v1-..." />
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button type="submit" class="btn btn-primary btn-sm">Activate Session Keys</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js?v=0.6.0"></script>
+  <script src="js/ai-client.js?v=0.6.0"></script>
+  <script src="js/netting-engine.js?v=0.6.0"></script>
+  <script src="js/storage.js?v=0.6.0"></script>
+  <script src="js/graph.js?v=0.6.0"></script>
+  <script src="js/app.js?v=0.6.0"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-"""ClearLoop v0.3.0 — Live Local HTTP + Persistent DB API Server."""
+"""ClearLoop v0.6.0 — Live Local HTTP + Persistent DB + 3-Tier AI Verification Server."""
 
 from __future__ import annotations
 
@@ -12,6 +12,14 @@ from typing import Any
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "backend"))
 
+from ai_engine import (  # noqa: E402
+    get_ai_status,
+    optimize_profits_with_ai,
+    set_runtime_keys,
+    underwrite_company_with_ai,
+    validate_gstin,
+    verify_invoice_with_ai,
+)
 from db import create_store  # noqa: E402
 from netting_service import preview_netting  # noqa: E402
 
@@ -46,8 +54,18 @@ def make_handler(store: Any):
                 backend_name = store.__class__.__name__.replace("Store", "").lower()
                 self._send_json(
                     200,
-                    {"status": "ok", "service": "ClearLoop", "version": version, "backend": backend_name},
+                    {
+                        "status": "ok",
+                        "service": "ClearLoop",
+                        "version": version,
+                        "backend": backend_name,
+                        "ai": get_ai_status(),
+                    },
                 )
+                return
+
+            if self.path == "/api/ai/status":
+                self._send_json(200, get_ai_status())
                 return
 
             if self.path == "/api/state":
@@ -88,6 +106,46 @@ def make_handler(store: Any):
                     self._send_json(400, {"error": str(exc)})
                 return
 
+            if self.path == "/api/ai/keys":
+                try:
+                    data = self._read_json()
+                    self._send_json(200, set_runtime_keys(data))
+                except Exception as exc:
+                    self._send_json(400, {"error": str(exc)})
+                return
+
+            if self.path == "/api/ai/validate-gstin":
+                try:
+                    data = self._read_json()
+                    self._send_json(200, validate_gstin(data.get("gstin", "")))
+                except Exception as exc:
+                    self._send_json(400, {"error": str(exc)})
+                return
+
+            if self.path == "/api/ai/verify-invoice":
+                try:
+                    data = self._read_json()
+                    self._send_json(200, verify_invoice_with_ai(data))
+                except Exception as exc:
+                    self._send_json(400, {"error": str(exc)})
+                return
+
+            if self.path == "/api/ai/underwrite":
+                try:
+                    data = self._read_json()
+                    self._send_json(200, underwrite_company_with_ai(data))
+                except Exception as exc:
+                    self._send_json(400, {"error": str(exc)})
+                return
+
+            if self.path == "/api/ai/optimize":
+                try:
+                    data = self._read_json()
+                    self._send_json(200, optimize_profits_with_ai(data))
+                except Exception as exc:
+                    self._send_json(400, {"error": str(exc)})
+                return
+
             self._send_json(404, {"error": "Endpoint not found"})
 
     return ClearLoopHandler
@@ -101,7 +159,7 @@ def create_server(host: str = "0.0.0.0", port: int = 8000, store: Any = None) ->
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
     srv = create_server("0.0.0.0", port)
-    print(f"ClearLoop v0.3.0 running at http://localhost:{port}")
+    print(f"ClearLoop v0.6.0 running at http://localhost:{port}")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
