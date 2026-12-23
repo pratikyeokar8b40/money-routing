@@ -1,4 +1,4 @@
-/* ClearLoop v0.4.1 — Zero-Overflow Interactive Canvas Graph (Outer Labels + Crisp Tickers) */
+/* ClearLoop v0.5.0 — Zero-Overflow Interactive Canvas Graph (Outer Labels + Crisp Tickers) */
 (function (global) {
   "use strict";
 
@@ -106,10 +106,11 @@
 
   GraphView.prototype.render = function () {
     const ctx = this.ctx;
+    const isDark = document.documentElement.classList.contains("dark");
     ctx.clearRect(0, 0, this.width, this.height);
 
-    // Subtle background grid
-    ctx.strokeStyle = "rgba(36, 48, 73, 0.3)";
+    // Subtle background grid (adapts to Light & Dark mode)
+    ctx.strokeStyle = isDark ? "rgba(51, 65, 85, 0.35)" : "rgba(226, 232, 240, 0.85)";
     ctx.lineWidth = 1;
     for (let x = 0; x < this.width; x += 44) {
       ctx.beginPath();
@@ -177,10 +178,10 @@
         ctx.shadowColor = hiGlow;
         ctx.shadowBlur = 10;
       } else if (hasHighlight) {
-        ctx.strokeStyle = "rgba(100, 116, 139, 0.22)";
+        ctx.strokeStyle = isDark ? "rgba(100, 116, 139, 0.22)" : "rgba(148, 163, 184, 0.3)";
         ctx.lineWidth = 1.3;
       } else {
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+        ctx.strokeStyle = isDark ? "rgba(148, 163, 184, 0.45)" : "rgba(100, 116, 139, 0.42)";
         ctx.lineWidth = 1.6;
       }
       ctx.stroke();
@@ -197,7 +198,7 @@
         arrowTipY - headLen * Math.sin(angleToEnd + Math.PI / 6)
       );
       ctx.closePath();
-      ctx.fillStyle = isHi ? hiStroke : hasHighlight ? "rgba(100, 116, 139, 0.28)" : "#94a3b8";
+      ctx.fillStyle = isHi ? hiStroke : hasHighlight ? (isDark ? "rgba(100, 116, 139, 0.28)" : "rgba(148, 163, 184, 0.4)") : (isDark ? "#94a3b8" : "#64748b");
       ctx.fill();
       ctx.restore();
 
@@ -238,12 +239,16 @@
         ctx.shadowColor = hiGlow;
         ctx.shadowBlur = 14;
       } else if (isHover) {
-        ctx.fillStyle = "#1d4ed8";
-        ctx.strokeStyle = "#93c5fd";
+        ctx.fillStyle = "#6366f1";
+        ctx.strokeStyle = "#a5b4fc";
         ctx.lineWidth = 2.5;
       } else {
-        ctx.fillStyle = hasHighlight ? "#111827" : "#1e293b";
-        ctx.strokeStyle = hasHighlight ? "#334155" : "#3b82f6";
+        ctx.fillStyle = isDark
+          ? (hasHighlight ? "#111827" : "#1e293b")
+          : (hasHighlight ? "#f1f5f9" : "#ffffff");
+        ctx.strokeStyle = hasHighlight
+          ? (isDark ? "#334155" : "#cbd5e1")
+          : "#6366f1";
         ctx.lineWidth = 2;
       }
       ctx.fill();
@@ -253,7 +258,7 @@
       // Short 2-3 char ticker centered inside circle (never overflows!)
       ctx.save();
       ctx.font = "700 10.5px sans-serif";
-      ctx.fillStyle = hasHighlight && !isHi && !isHover ? "#64748b" : "#f8fafc";
+      ctx.fillStyle = isHi || isHover ? "#ffffff" : (hasHighlight ? "#94a3b8" : (isDark ? "#f8fafc" : "#1e293b"));
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(getTicker(company), pos.x, pos.y);
@@ -282,14 +287,16 @@
       ly = Math.max(14, Math.min(this.height - 14, ly));
 
       // Subtle pill behind external name
-      ctx.fillStyle = isHi ? "rgba(6, 78, 59, 0.92)" : "rgba(8, 13, 26, 0.85)";
-      ctx.strokeStyle = isHi ? hiBorder : "rgba(51, 65, 85, 0.65)";
+      ctx.fillStyle = isHi
+        ? (isChainMode ? "rgba(120, 53, 15, 0.94)" : "rgba(6, 78, 59, 0.94)")
+        : (isDark ? "rgba(15, 23, 42, 0.88)" : "rgba(255, 255, 255, 0.94)");
+      ctx.strokeStyle = isHi ? hiBorder : (isDark ? "rgba(51, 65, 85, 0.75)" : "#e2e8f0");
       ctx.lineWidth = 1;
       this._roundRect(ctx, lx - tw / 2 - 6, ly - 9, tw + 12, 18, 5);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = hasHighlight && !isHi && !isHover ? "#64748b" : "#f1f5f9";
+      ctx.fillStyle = isHi ? "#ffffff" : (hasHighlight && !isHover ? "#94a3b8" : (isDark ? "#f1f5f9" : "#111827"));
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(fullLabel, lx, ly);
@@ -302,14 +309,14 @@
       ctx.font = lbl.isHi ? "700 11px sans-serif" : "600 9.5px sans-serif";
       const tw = ctx.measureText(lbl.text).width;
       const padX = 5;
-      ctx.fillStyle = lbl.isHi ? hiFill : "rgba(15, 23, 42, 0.92)";
-      ctx.strokeStyle = lbl.isHi ? hiStroke : "rgba(71, 85, 105, 0.65)";
+      ctx.fillStyle = lbl.isHi ? hiFill : (isDark ? "rgba(15, 23, 42, 0.92)" : "rgba(255, 255, 255, 0.95)");
+      ctx.strokeStyle = lbl.isHi ? hiStroke : (isDark ? "rgba(71, 85, 105, 0.65)" : "#cbd5e1");
       ctx.lineWidth = lbl.isHi ? 1.5 : 1;
       this._roundRect(ctx, lbl.x - tw / 2 - padX, lbl.y - 9, tw + padX * 2, 18, 5);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = lbl.isHi ? "#fefce8" : "#cbd5e1";
+      ctx.fillStyle = lbl.isHi ? "#ffffff" : (isDark ? "#cbd5e1" : "#334155");
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(lbl.text, lbl.x, lbl.y);

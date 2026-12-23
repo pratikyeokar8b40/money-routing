@@ -3,500 +3,620 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClearLoop v0.4.1 — B2B Clearinghouse, NBFC Bridge &amp; Credit Bureau</title>
-  <link rel="stylesheet" href="css/styles.css?v=0.4.1" />
+  <title>ClearLoop v0.5.0 — B2B Clearinghouse, NBFC Bridge &amp; Credit Bureau</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=0.5.0" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Navigation -->
-    <header class="topbar">
-      <div class="brand">
+  <div id="app-layout" class="app-layout">
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <!-- =========================================================
+         LEFT SIDEBAR (DropX 252px Collapsible Rail)
+    ========================================================== -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
         <div class="brand-logo" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
-            <circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="2.4" stroke-dasharray="18 6" />
-            <path d="M18.5 6.5L22 10L17.5 11.5" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="14" cy="14" r="3.5" fill="#10B981"/>
+          <svg width="20" height="20" viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="14" r="10.5" stroke="currentColor" stroke-width="2.4" stroke-dasharray="17 6" />
+            <path d="M18.5 6.5L22 10L17.5 11.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="14" cy="14" r="3.2" fill="#ffffff"/>
           </svg>
         </div>
         <div>
-          <div class="brand-title">ClearLoop <span class="version-pill">v0.4.1</span></div>
-          <div class="brand-subtitle">B2B Multilateral Netting · NBFC Bridge Lending · B2B Credit Bureau</div>
+          <div class="brand-title">ClearLoop <span class="version-pill">v0.5.0</span></div>
         </div>
       </div>
 
-      <nav class="nav-tabs" role="tablist" aria-label="Primary Views">
-        <button class="nav-tab active" data-view="admin" role="tab" aria-selected="true">
-          Admin Clearinghouse
-        </button>
-        <button class="nav-tab" data-view="client" role="tab" aria-selected="false">
-          Client Portal <span id="nav-pending-badge" class="nav-badge hidden">0</span>
-        </button>
-        <button class="nav-tab" data-view="register" role="tab" aria-selected="false">
-          + Register Company
-        </button>
+      <nav class="sidebar-nav">
+        <div>
+          <div class="nav-section-label">Clearinghouse</div>
+          <div class="nav-group">
+            <button class="sidebar-link nav-tab active" data-view="admin" role="tab" aria-selected="true">
+              <span class="sidebar-link-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                Admin Clearinghouse
+              </span>
+            </button>
+            <button class="sidebar-link nav-tab" data-view="client" role="tab" aria-selected="false">
+              <span class="sidebar-link-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+                Client Portal
+              </span>
+              <span id="nav-pending-badge" class="nav-badge hidden">0</span>
+            </button>
+            <button class="sidebar-link nav-tab" data-view="register" role="tab" aria-selected="false">
+              <span class="sidebar-link-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                Register Company
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="nav-section-label">Operations</div>
+          <div class="nav-group">
+            <button id="side-nav-loops" class="sidebar-link" type="button">
+              <span class="sidebar-link-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                Zero-Cash Loops
+              </span>
+            </button>
+            <button id="side-nav-chains" class="sidebar-link" type="button">
+              <span class="sidebar-link-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                NBFC Bridge Chains
+              </span>
+            </button>
+            <button id="side-nav-import" class="sidebar-link" type="button">
+              <span class="sidebar-link-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Import CSV / JSON
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="nav-section-label">Infrastructure</div>
+          <div class="nav-group">
+            <button id="side-nav-db" class="sidebar-link" type="button">
+              <span class="sidebar-link-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+                Database / Supabase
+              </span>
+            </button>
+            <button id="btn-reset-demo" class="sidebar-link" type="button" title="Restore the initial 10-company demo pool">
+              <span class="sidebar-link-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Reset Demo Pool
+              </span>
+            </button>
+          </div>
+        </div>
       </nav>
 
-      <div class="topbar-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <button id="btn-db-config" class="btn btn-ghost btn-sm" title="Configure Cloud Supabase or view active database">
-          <span id="db-mode-label">DB: Connecting...</span>
-        </button>
-        <button id="btn-reset-demo" class="btn btn-ghost btn-sm" title="Restore the initial 10-company demo pool">
-          Reset Demo Data
-        </button>
+      <div class="sidebar-footer">
+        B2B Multilateral Netting · NBFC LSP · CIBIL for B2B
       </div>
-    </header>
-
-    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    </aside>
 
     <!-- =========================================================
-         VIEW 1: ADMIN CLEARINGHOUSE DASHBOARD
+         RIGHT SHELL: 69px STICKY TOPBAR + MAIN CONTENT
     ========================================================== -->
-    <main id="view-admin" class="view active">
-      <!-- 30th-of-Month Payday Clearing Bar (New in v0.4.0) -->
-      <section class="panel payday-bar">
-        <div>
-          <div class="payday-title">Scheduled Clearing Window — High-Liquidity Batch Engine</div>
-          <p class="panel-sub">Batch-clear all closed loops (₹0 cash) and optionally bridge open chains via NBFC Closed-Loop Escrow so salaries &amp; GST get paid on time.</p>
-        </div>
-        <div class="payday-controls">
-          <select id="clearing-window-select" class="select-input">
-            <option value="30th Payday Payroll Run">30th of Month — Payday &amp; Payroll Run</option>
-            <option value="20th GST Filing Run">20th of Month — GST Filing Run</option>
-            <option value="15th Mid-Month Run">15th of Month — Mid-Month Run</option>
-          </select>
-          <select id="nbfc-partner-select" class="select-input">
-            <option value="AU Small Finance Bank">AU Small Finance Bank</option>
-            <option value="Bajaj Finserv SME">Bajaj Finserv SME</option>
-            <option value="Ujjivan Small Finance Bank">Ujjivan Small Finance Bank</option>
-            <option value="Lendingkart NBFC">Lendingkart NBFC</option>
-          </select>
-          <button id="btn-payday-run" class="btn btn-emerald">
-            Run 30th Payday Clearing
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-sidebar-toggle" class="topbar-icon-btn" type="button" title="Toggle sidebar" aria-label="Toggle sidebar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
           </button>
+          <div class="topbar-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="topbar-search" type="search" placeholder="Filter companies, GSTIN, or ticker..." aria-label="Filter companies" />
+            <span class="kbd-hint">Ctrl K</span>
+          </div>
         </div>
-      </section>
 
-      <!-- KPI Strip -->
-      <section class="kpi-grid" aria-label="Network Metrics">
-        <div class="kpi-card">
-          <div class="kpi-label">Registered B2B Pool</div>
-          <div class="kpi-value" id="kpi-companies">10</div>
-          <div class="kpi-sub">Active corporate entities</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Open Gross Obligations</div>
-          <div class="kpi-value" id="kpi-open-debt">₹0 L</div>
-          <div class="kpi-sub" id="kpi-open-invoices">0 open invoices</div>
-        </div>
-        <div class="kpi-card kpi-highlight">
-          <div class="kpi-label">Clearable Now (Zero-Cash Loops)</div>
-          <div class="kpi-value" id="kpi-clearable">₹0 L</div>
-          <div class="kpi-sub" id="kpi-cycle-count">0 cycles · 0 open chains</div>
-        </div>
-        <div class="kpi-card kpi-success">
-          <div class="kpi-label">Total Debt Extinguished</div>
-          <div class="kpi-value" id="kpi-cleared-total">₹0 L</div>
-          <div class="kpi-sub" id="kpi-settlement-count">0 settlements executed</div>
-        </div>
-      </section>
+        <div class="topbar-right">
+          <button id="btn-db-config" class="topbar-db-pill" type="button" title="Configure Cloud Supabase or view active database">
+            <span class="db-live-dot"></span>
+            <span id="db-mode-label">DB: Connecting...</span>
+          </button>
 
-      <!-- Platform Economics & Trade Credit Protection Pool (New in v0.4.0) -->
-      <section class="panel econ-panel">
-        <div class="econ-grid">
-          <div class="econ-item">
-            <span class="impact-stat-label">Protection Premium Pool (0.75%)</span>
-            <strong id="econ-premium" class="text-emerald">₹0.0 L</strong>
-            <span class="kpi-sub">On-time payment guarantee reserve</span>
-          </div>
-          <div class="econ-item">
-            <span class="impact-stat-label">NBFC Origination Revenue (1.5%)</span>
-            <strong id="econ-nbfc-rev" class="text-amber">₹0.0 L</strong>
-            <span class="kpi-sub" id="econ-nbfc-vol">₹0 L bridge loans originated</span>
-          </div>
-          <div class="econ-item">
-            <span class="impact-stat-label">Zero-Cash Clearing Fees (0.20%)</span>
-            <strong id="econ-clear-fee">₹0.0 L</strong>
-            <span class="kpi-sub">Multilateral netting platform fee</span>
-          </div>
-          <div class="econ-item">
-            <span class="impact-stat-label">Total ClearLoop Revenue</span>
-            <strong id="econ-total-rev" class="text-emerald">₹0.0 L</strong>
-            <span class="kpi-sub" id="econ-multiplier">Bridge capital multiplier: —</span>
+          <button id="btn-theme-toggle" class="topbar-icon-btn" type="button" title="Switch Light / Dark theme" aria-label="Switch Light / Dark theme">
+            <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+
+          <button id="btn-fullscreen" class="topbar-icon-btn" type="button" title="Toggle fullscreen" aria-label="Toggle fullscreen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+
+          <div class="user-pill">
+            <div class="user-avatar">CL</div>
+            <div class="user-meta">
+              <span class="user-name">Clearinghouse</span>
+              <span class="user-role">Treasury Admin</span>
+            </div>
           </div>
         </div>
-      </section>
+      </header>
 
-      <!-- Working Capital Impact Bar -->
-      <section class="panel impact-panel">
-        <div class="impact-top">
+      <div class="main-content">
+        <!-- Breadcrumb & Dynamic Page Header -->
+        <div class="page-header">
           <div>
-            <h2>Working Capital &amp; Liquidity Impact</h2>
-            <p class="panel-sub">Real-time reduction in gross B2B payables · Interest savings modeled at 12% p.a. / 60-day DSO</p>
-          </div>
-          <div class="impact-stats">
-            <div class="impact-stat">
-              <span class="impact-stat-label">Debt Extinguished</span>
-              <strong id="impact-pct" class="text-emerald">0.0%</strong>
+            <div class="breadcrumb">
+              <span>Home</span> <span>&rsaquo;</span> <span>Clearinghouse</span> <span>&rsaquo;</span> <strong id="breadcrumb-current">Admin Dashboard</strong>
             </div>
-            <div class="impact-stat">
-              <span class="impact-stat-label">Est. Credit Interest Saved</span>
-              <strong id="impact-interest" class="text-emerald">₹0.0 L</strong>
-            </div>
-            <div class="impact-stat">
-              <span class="impact-stat-label">Potential Savings</span>
-              <strong id="impact-potential">₹0.0 L</strong>
-            </div>
+            <h1 id="page-title" class="page-title">Admin Clearinghouse Dashboard</h1>
+            <p id="page-subtitle" class="page-subtitle">Multilateral zero-cash netting, NBFC closed-loop bridge financing &amp; live B2B credit bureau</p>
           </div>
         </div>
-        <div class="progress-track">
-          <div id="impact-bar-cleared" class="progress-fill-cleared" style="width: 0%"></div>
-          <div id="impact-bar-clearable" class="progress-fill-clearable" style="width: 0%"></div>
-        </div>
-        <div class="progress-legend">
-          <span><i class="dot dot-cycle"></i> Already Cleared</span>
-          <span><i class="dot dot-node"></i> Clearable in Active Loops</span>
-          <span><i class="dot dot-amber"></i> NBFC Bridge-Eligible Open Chains</span>
-        </div>
-      </section>
 
-      <!-- Graph + Cycles / Open-Chains Split -->
-      <section class="admin-workspace">
-        <div class="panel graph-panel">
-          <div class="panel-header">
+        <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+        <!-- =========================================================
+             VIEW 1: ADMIN CLEARINGHOUSE DASHBOARD
+        ========================================================== -->
+        <main id="view-admin" class="view active">
+          <!-- KPI Strip (DropX 135deg Gradient Stat Cards) -->
+          <section class="kpi-grid" aria-label="Network Metrics">
+            <div class="kpi-card gradient-primary">
+              <div class="kpi-label">Registered B2B Pool</div>
+              <div class="kpi-value" id="kpi-companies">10</div>
+              <div class="kpi-sub">Active corporate entities</div>
+            </div>
+            <div class="kpi-card gradient-danger">
+              <div class="kpi-label">Open Gross Obligations</div>
+              <div class="kpi-value" id="kpi-open-debt">₹0 L</div>
+              <div class="kpi-sub" id="kpi-open-invoices">0 open invoices</div>
+            </div>
+            <div class="kpi-card gradient-ocean">
+              <div class="kpi-label">Clearable Now (Zero-Cash)</div>
+              <div class="kpi-value" id="kpi-clearable">₹0 L</div>
+              <div class="kpi-sub" id="kpi-cycle-count">0 cycles · 0 open chains</div>
+            </div>
+            <div class="kpi-card gradient-success">
+              <div class="kpi-label">Total Debt Extinguished</div>
+              <div class="kpi-value" id="kpi-cleared-total">₹0 L</div>
+              <div class="kpi-sub" id="kpi-settlement-count">0 settlements executed</div>
+            </div>
+          </section>
+
+          <!-- 30th-of-Month Payday Clearing Bar -->
+          <section class="panel payday-bar">
             <div>
-              <h2>Payment Dependency Graph</h2>
-              <p class="panel-sub">Click a Closed Loop (emerald) or an Open Chain (amber) on the right to inspect the payment cascade.</p>
+              <div class="payday-title">Scheduled Clearing Window — High-Liquidity Batch Engine</div>
+              <p class="panel-sub">Batch-clear all closed loops (₹0 cash) and bridge open chains via NBFC Closed-Loop Escrow so salaries &amp; GST get paid on time.</p>
             </div>
-            <div class="graph-controls">
-              <button id="btn-admin-import" class="btn btn-emerald btn-xs" title="Import Network CSV, Client CSV, or JSON batch">Import CSV / JSON</button>
-              <input id="admin-bulk-input" type="file" accept=".csv,.json,text/csv,application/json" style="display:none" />
-              <button id="btn-clear-highlight" class="btn btn-ghost btn-xs">Clear Highlight</button>
-              <button id="btn-reset-layout" class="btn btn-ghost btn-xs">Reset Layout</button>
-            </div>
-          </div>
-          <div class="graph-canvas-wrap">
-            <canvas id="payment-graph" width="760" height="540"></canvas>
-            <div id="graph-tooltip" class="graph-tooltip hidden"></div>
-          </div>
-          <div class="graph-legend">
-            <span><i class="dot dot-node"></i> Corporate Node</span>
-            <span><i class="dot dot-cycle"></i> Closed Loop (₹0 Cash)</span>
-            <span><i class="dot dot-amber"></i> Open Chain (NBFC Bridge Loan)</span>
-          </div>
-        </div>
-
-        <!-- Right Panel: Tabbed Closed Loops vs. NBFC Bridge Open Chains -->
-        <div class="panel cycles-panel">
-          <div class="panel-header">
-            <div class="sub-tabs">
-              <button id="tab-closed-cycles" class="sub-tab active" type="button">Closed Loops (₹0)</button>
-              <button id="tab-open-chains" class="sub-tab" type="button">Open Chains (NBFC)</button>
-            </div>
-            <button id="btn-auto-clear" class="btn btn-primary btn-xs">
-              Auto-Clear Loops
-            </button>
-          </div>
-          <div id="cycles-list" class="cycles-list"></div>
-          <div id="chains-list" class="cycles-list hidden"></div>
-        </div>
-      </section>
-
-      <!-- Multi-Party Consent Queue -->
-      <section class="panel" id="proposals-panel">
-        <div class="panel-header">
-          <div>
-            <h2>Multi-Party Consent Queue</h2>
-            <p class="panel-sub">Proposed cycle rotations awaiting treasury sign-off from each participating company</p>
-          </div>
-        </div>
-        <div id="admin-proposals-list" class="proposals-grid"></div>
-      </section>
-
-      <!-- Bottom Split: Company Pool + B2B Credit Bureau | Audit Ledger -->
-      <section class="admin-bottom-grid">
-        <div class="panel">
-          <div class="panel-header">
-            <div>
-              <h2>Company Pool &amp; B2B Credit Bureau ("CIBIL for B2B")</h2>
-              <p class="panel-sub">Live 300–900 B2B Credit Score &amp; pre-approved NBFC bridge limit based on network settlement behavior</p>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Company</th>
-                  <th>B2B CIBIL</th>
-                  <th class="num">NBFC Limit</th>
-                  <th class="num">Receivables</th>
-                  <th class="num">Payables</th>
-                  <th class="num">Net Pos.</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="admin-company-table"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-header">
-            <div>
-              <h2>Settlement &amp; NBFC Bridge Ledger</h2>
-              <p class="panel-sub">Zero-cash cycles &amp; closed-loop escrow bridge cascades with Certificates</p>
-            </div>
-          </div>
-          <div id="settlement-ledger" class="ledger-list"></div>
-        </div>
-      </section>
-    </main>
-
-    <!-- =========================================================
-         VIEW 2: CLIENT PORTAL
-    ========================================================== -->
-    <main id="view-client" class="view">
-      <section class="client-header-bar panel">
-        <div class="client-switcher-wrap">
-          <label for="client-selector" class="field-label">Active Client Workspace</label>
-          <select id="client-selector" class="select-input"></select>
-        </div>
-        <div class="client-meta" id="client-meta-strip"></div>
-      </section>
-
-      <section class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">Expected Receivables</div>
-          <div class="kpi-value text-emerald" id="client-kpi-recv">₹0 L</div>
-          <div class="kpi-sub">Protected for on-time clearing</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Outstanding Payables</div>
-          <div class="kpi-value text-amber" id="client-kpi-pay">₹0 L</div>
-          <div class="kpi-sub">Bills owed to suppliers/partners</div>
-        </div>
-        <div class="kpi-card kpi-highlight">
-          <div class="kpi-label">B2B CIBIL Credit Score</div>
-          <div class="kpi-value" id="client-kpi-score">750</div>
-          <div class="kpi-sub" id="client-kpi-limit">Pre-approved NBFC bridge limit</div>
-        </div>
-        <div class="kpi-card kpi-success">
-          <div class="kpi-label">Settled via ClearLoop</div>
-          <div class="kpi-value" id="client-kpi-settled">₹0 L</div>
-          <div class="kpi-sub" id="client-kpi-net-sub">Net position: ₹0 L</div>
-        </div>
-      </section>
-
-      <section class="panel" id="client-proposals-section">
-        <div class="panel-header">
-          <div>
-            <h2>Pending Cycle Settlement Approvals</h2>
-            <p class="panel-sub">Review and digitally approve zero-cash multilateral set-offs proposed by the Clearinghouse</p>
-          </div>
-        </div>
-        <div id="client-proposals-list" class="proposals-grid"></div>
-      </section>
-
-      <section class="client-workspace">
-        <div class="client-forms-col">
-          <div class="panel">
-            <div class="panel-header">
-              <div>
-                <h2>File Bill / Invoice</h2>
-                <p class="panel-sub">Register a payable or expected receivable into the live netting graph</p>
-              </div>
-            </div>
-            <form id="invoice-form" class="form-stack">
-              <div class="form-row">
-                <div class="form-group">
-                  <label class="field-label" for="inv-direction">Entry Type</label>
-                  <select id="inv-direction" class="select-input" required>
-                    <option value="PAYABLE">Payable — We owe Counterparty</option>
-                    <option value="RECEIVABLE">Receivable — Expected Payment From Counterparty</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label class="field-label" for="inv-counterparty">Counterparty Company</label>
-                  <select id="inv-counterparty" class="select-input" required></select>
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label class="field-label" for="inv-number">Invoice Number</label>
-                  <input id="inv-number" type="text" class="text-input" placeholder="e.g. INV/2026/AT-904" required />
-                </div>
-                <div class="form-group">
-                  <label class="field-label" for="inv-tax">Tax Number (GSTIN)</label>
-                  <input id="inv-tax" type="text" class="text-input" placeholder="15-char GSTIN" required />
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label class="field-label" for="inv-amount">Amount (₹ Lakhs)</label>
-                  <input id="inv-amount" type="number" step="0.5" min="1" class="text-input" placeholder="e.g. 25" required />
-                </div>
-                <div class="form-group">
-                  <label class="field-label" for="inv-due">Due Date</label>
-                  <input id="inv-due" type="date" class="text-input" required />
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label class="field-label" for="inv-desc">Bill Description / PO Reference</label>
-                <input id="inv-desc" type="text" class="text-input" placeholder="e.g. Q4 Bulk Cement Supply / Leased Fiber Lines" />
-              </div>
-
-              <button type="submit" class="btn btn-primary btn-full">
-                Submit Invoice to Clearing Pool
+            <div class="payday-controls">
+              <select id="clearing-window-select" class="select-input">
+                <option value="30th Payday Payroll Run">30th of Month — Payday &amp; Payroll Run</option>
+                <option value="20th GST Filing Run">20th of Month — GST Filing Run</option>
+                <option value="15th Mid-Month Run">15th of Month — Mid-Month Run</option>
+              </select>
+              <select id="nbfc-partner-select" class="select-input">
+                <option value="AU Small Finance Bank">AU Small Finance Bank</option>
+                <option value="Bajaj Finserv SME">Bajaj Finserv SME</option>
+                <option value="Ujjivan Small Finance Bank">Ujjivan Small Finance Bank</option>
+                <option value="Lendingkart NBFC">Lendingkart NBFC</option>
+              </select>
+              <button id="btn-payday-run" class="btn btn-primary">
+                Run 30th Payday Clearing
               </button>
-            </form>
-          </div>
+            </div>
+          </section>
 
-          <div class="panel">
+          <!-- Graph + Cycles / Open-Chains Split -->
+          <section class="admin-workspace">
+            <div class="panel graph-panel">
+              <div class="panel-header">
+                <div>
+                  <h2>Payment Dependency Graph</h2>
+                  <p class="panel-sub">Click a Closed Loop (emerald) or Open Chain (amber) on the right to inspect the cascade.</p>
+                </div>
+                <div class="graph-controls">
+                  <button id="btn-admin-import" class="btn btn-success btn-xs" title="Import Network CSV, Client CSV, or JSON batch">Import CSV / JSON</button>
+                  <input id="admin-bulk-input" type="file" accept=".csv,.json,text/csv,application/json" style="display:none" />
+                  <button id="btn-clear-highlight" class="btn btn-outline btn-xs">Clear Highlight</button>
+                  <button id="btn-reset-layout" class="btn btn-outline btn-xs">Reset Layout</button>
+                </div>
+              </div>
+              <div class="graph-canvas-wrap">
+                <canvas id="payment-graph" width="760" height="540"></canvas>
+                <div id="graph-tooltip" class="graph-tooltip hidden"></div>
+              </div>
+              <div class="graph-legend">
+                <span><i class="dot dot-node"></i> Corporate Node</span>
+                <span><i class="dot dot-cycle"></i> Closed Loop (₹0 Cash)</span>
+                <span><i class="dot dot-amber"></i> Open Chain (NBFC Bridge Loan)</span>
+              </div>
+            </div>
+
+            <!-- Right Panel: Tabbed Closed Loops vs. NBFC Bridge Open Chains -->
+            <div class="panel cycles-panel">
+              <div class="panel-header">
+                <div class="sub-tabs">
+                  <button id="tab-closed-cycles" class="sub-tab active" type="button">Closed Loops (₹0)</button>
+                  <button id="tab-open-chains" class="sub-tab" type="button">Open Chains (NBFC)</button>
+                </div>
+                <button id="btn-auto-clear" class="btn btn-primary btn-xs">
+                  Auto-Clear Loops
+                </button>
+              </div>
+              <div id="cycles-list" class="cycles-list"></div>
+              <div id="chains-list" class="cycles-list hidden"></div>
+            </div>
+          </section>
+
+          <!-- Platform Economics & Trade Credit Protection Pool -->
+          <section class="panel econ-panel">
             <div class="panel-header">
               <div>
-                <h2>Bulk CSV / JSON ERP Import</h2>
-                <p class="panel-sub">Upload Client CSV, Network CSV, or JSON batches (see <code>sample-imports/</code>)</p>
+                <h2>Platform Economics &amp; Trade Credit Protection Pool</h2>
+                <p class="panel-sub">3-layer B2B clearinghouse revenue: Protection Premiums + NBFC LSP Commissions + Netting Fees</p>
               </div>
             </div>
-            <div class="csv-dropzone">
-              <input id="csv-file-input" type="file" accept=".csv,.json,text/csv,application/json" class="file-input" />
-              <div class="csv-actions">
-                <button id="btn-download-csv-template" type="button" class="btn btn-ghost btn-sm">Download Template</button>
-                <button id="btn-load-sample-csv" type="button" class="btn btn-emerald btn-sm">Load Sample ERP Batch</button>
+            <div class="econ-grid">
+              <div class="econ-item">
+                <span class="impact-stat-label">Protection Premium Pool (0.75%)</span>
+                <strong id="econ-premium" class="text-emerald">₹0.0 L</strong>
+                <span class="meta-sub">On-time payment guarantee reserve</span>
+              </div>
+              <div class="econ-item">
+                <span class="impact-stat-label">NBFC Origination Revenue (1.5%)</span>
+                <strong id="econ-nbfc-rev" class="text-amber">₹0.0 L</strong>
+                <span class="meta-sub" id="econ-nbfc-vol">₹0 L bridge loans originated</span>
+              </div>
+              <div class="econ-item">
+                <span class="impact-stat-label">Zero-Cash Clearing Fees (0.20%)</span>
+                <strong id="econ-clear-fee" class="text-primary">₹0.0 L</strong>
+                <span class="meta-sub">Multilateral netting platform fee</span>
+              </div>
+              <div class="econ-item">
+                <span class="impact-stat-label">Total ClearLoop Revenue</span>
+                <strong id="econ-total-rev" class="text-emerald">₹0.0 L</strong>
+                <span class="meta-sub" id="econ-multiplier">Bridge capital multiplier: —</span>
               </div>
             </div>
-          </div>
-        </div>
+          </section>
 
-        <div class="client-tables-col">
-          <div class="panel">
+          <!-- Working Capital Impact Bar -->
+          <section class="panel impact-panel">
+            <div class="impact-top">
+              <div>
+                <h2>Working Capital &amp; Liquidity Impact</h2>
+                <p class="panel-sub">Real-time reduction in gross B2B payables · Interest savings modeled at 12% p.a. / 60-day DSO</p>
+              </div>
+              <div class="impact-stats">
+                <div class="impact-stat">
+                  <span class="impact-stat-label">Debt Extinguished</span>
+                  <strong id="impact-pct" class="text-emerald">0.0%</strong>
+                </div>
+                <div class="impact-stat">
+                  <span class="impact-stat-label">Est. Credit Interest Saved</span>
+                  <strong id="impact-interest" class="text-emerald">₹0.0 L</strong>
+                </div>
+                <div class="impact-stat">
+                  <span class="impact-stat-label">Potential Savings</span>
+                  <strong id="impact-potential">₹0.0 L</strong>
+                </div>
+              </div>
+            </div>
+            <div class="progress-track">
+              <div id="impact-bar-cleared" class="progress-fill-cleared" style="width: 0%"></div>
+              <div id="impact-bar-clearable" class="progress-fill-clearable" style="width: 0%"></div>
+            </div>
+            <div class="progress-legend">
+              <span><i class="dot dot-cycle"></i> Already Cleared</span>
+              <span><i class="dot dot-node"></i> Clearable in Active Loops</span>
+              <span><i class="dot dot-amber"></i> NBFC Bridge-Eligible Open Chains</span>
+            </div>
+          </section>
+
+          <!-- Multi-Party Consent Queue -->
+          <section class="panel" id="proposals-panel">
             <div class="panel-header">
               <div>
-                <h2>Expected Payments (Receivables)</h2>
-                <p class="panel-sub">Invoices owed to this company</p>
+                <h2>Multi-Party Consent Queue</h2>
+                <p class="panel-sub">Proposed cycle rotations awaiting treasury sign-off from each participating company</p>
               </div>
             </div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Invoice #</th>
-                    <th>From Company</th>
-                    <th>GSTIN</th>
-                    <th class="num">Original</th>
-                    <th class="num">Remaining</th>
-                    <th>Due Date</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody id="client-recv-table"></tbody>
-              </table>
-            </div>
-          </div>
+            <div id="admin-proposals-list" class="proposals-grid"></div>
+          </section>
 
-          <div class="panel">
+          <!-- Bottom Split: Company Pool + B2B Credit Bureau | Audit Ledger -->
+          <section class="admin-bottom-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>Company Pool &amp; B2B Credit Bureau ("CIBIL for B2B")</h2>
+                  <p class="panel-sub">Live 300–900 B2B Credit Score &amp; pre-approved NBFC bridge limit based on network settlement behavior</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Company</th>
+                      <th>B2B CIBIL</th>
+                      <th class="num">NBFC Limit</th>
+                      <th class="num">Receivables</th>
+                      <th class="num">Payables</th>
+                      <th class="num">Net Pos.</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-company-table"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>Settlement &amp; NBFC Bridge Ledger</h2>
+                  <p class="panel-sub">Zero-cash cycles &amp; closed-loop escrow bridge cascades with Certificates</p>
+                </div>
+              </div>
+              <div id="settlement-ledger" class="ledger-list"></div>
+            </div>
+          </section>
+        </main>
+
+        <!-- =========================================================
+             VIEW 2: CLIENT PORTAL
+        ========================================================== -->
+        <main id="view-client" class="view">
+          <section class="client-header-bar panel">
+            <div class="client-switcher-wrap">
+              <label for="client-selector" class="field-label">Active Client Workspace</label>
+              <select id="client-selector" class="select-input"></select>
+            </div>
+            <div class="client-meta" id="client-meta-strip"></div>
+          </section>
+
+          <section class="kpi-grid">
+            <div class="kpi-card gradient-success">
+              <div class="kpi-label">Expected Receivables</div>
+              <div class="kpi-value" id="client-kpi-recv">₹0 L</div>
+              <div class="kpi-sub">Protected for on-time clearing</div>
+            </div>
+            <div class="kpi-card gradient-danger">
+              <div class="kpi-label">Outstanding Payables</div>
+              <div class="kpi-value" id="client-kpi-pay">₹0 L</div>
+              <div class="kpi-sub">Bills owed to suppliers/partners</div>
+            </div>
+            <div class="kpi-card gradient-primary">
+              <div class="kpi-label">B2B CIBIL Credit Score</div>
+              <div class="kpi-value" id="client-kpi-score">750</div>
+              <div class="kpi-sub" id="client-kpi-limit">Pre-approved NBFC bridge limit</div>
+            </div>
+            <div class="kpi-card gradient-ocean">
+              <div class="kpi-label">Settled via ClearLoop</div>
+              <div class="kpi-value" id="client-kpi-settled">₹0 L</div>
+              <div class="kpi-sub" id="client-kpi-net-sub">Net position: ₹0 L</div>
+            </div>
+          </section>
+
+          <section class="panel" id="client-proposals-section">
             <div class="panel-header">
               <div>
-                <h2>Bills &amp; Dues Owed (Payables)</h2>
-                <p class="panel-sub">Invoices this company needs to settle</p>
+                <h2>Pending Cycle Settlement Approvals</h2>
+                <p class="panel-sub">Review and digitally approve zero-cash multilateral set-offs proposed by the Clearinghouse</p>
               </div>
             </div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Invoice #</th>
-                    <th>To Company</th>
-                    <th>GSTIN</th>
-                    <th class="num">Original</th>
-                    <th class="num">Remaining</th>
-                    <th>Due Date</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody id="client-pay-table"></tbody>
-              </table>
+            <div id="client-proposals-list" class="proposals-grid"></div>
+          </section>
+
+          <section class="client-workspace">
+            <div class="client-forms-col">
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2>File Bill / Invoice</h2>
+                    <p class="panel-sub">Register a payable or expected receivable into the live netting graph</p>
+                  </div>
+                </div>
+                <form id="invoice-form" class="form-stack">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="field-label" for="inv-direction">Entry Type</label>
+                      <select id="inv-direction" class="select-input" required>
+                        <option value="PAYABLE">Payable — We owe Counterparty</option>
+                        <option value="RECEIVABLE">Receivable — Expected Payment From Counterparty</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="field-label" for="inv-counterparty">Counterparty Company</label>
+                      <select id="inv-counterparty" class="select-input" required></select>
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="field-label" for="inv-number">Invoice Number</label>
+                      <input id="inv-number" type="text" class="text-input" placeholder="e.g. INV/2026/AT-904" required />
+                    </div>
+                    <div class="form-group">
+                      <label class="field-label" for="inv-tax">Tax Number (GSTIN)</label>
+                      <input id="inv-tax" type="text" class="text-input" placeholder="15-char GSTIN" required />
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="field-label" for="inv-amount">Amount (₹ Lakhs)</label>
+                      <input id="inv-amount" type="number" step="0.5" min="1" class="text-input" placeholder="e.g. 25" required />
+                    </div>
+                    <div class="form-group">
+                      <label class="field-label" for="inv-due">Due Date</label>
+                      <input id="inv-due" type="date" class="text-input" required />
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="field-label" for="inv-desc">Bill Description / PO Reference</label>
+                    <input id="inv-desc" type="text" class="text-input" placeholder="e.g. Q4 Bulk Cement Supply / Leased Fiber Lines" />
+                  </div>
+
+                  <button type="submit" class="btn btn-primary btn-full">
+                    Submit Invoice to Clearing Pool
+                  </button>
+                </form>
+              </div>
+
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2>Bulk CSV / JSON ERP Import</h2>
+                    <p class="panel-sub">Upload Client CSV, Network CSV, or JSON batches (see <code>sample-imports/</code>)</p>
+                  </div>
+                </div>
+                <div class="csv-dropzone">
+                  <input id="csv-file-input" type="file" accept=".csv,.json,text/csv,application/json" class="file-input" />
+                  <div class="csv-actions">
+                    <button id="btn-download-csv-template" type="button" class="btn btn-outline btn-sm">Download Template</button>
+                    <button id="btn-load-sample-csv" type="button" class="btn btn-success btn-sm">Load Sample ERP Batch</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="client-tables-col">
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2>Expected Payments (Receivables)</h2>
+                    <p class="panel-sub">Invoices owed to this company</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Invoice #</th>
+                        <th>From Company</th>
+                        <th>GSTIN</th>
+                        <th class="num">Original</th>
+                        <th class="num">Remaining</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="client-recv-table"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2>Bills &amp; Dues Owed (Payables)</h2>
+                    <p class="panel-sub">Invoices this company needs to settle</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Invoice #</th>
+                        <th>To Company</th>
+                        <th>GSTIN</th>
+                        <th class="num">Original</th>
+                        <th class="num">Remaining</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="client-pay-table"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <!-- =========================================================
+             VIEW 3: COMPANY SELF-REGISTRATION
+        ========================================================== -->
+        <main id="view-register" class="view">
+          <div class="register-layout">
+            <div class="panel register-card">
+              <div class="panel-header">
+                <div>
+                  <h2>Register New Corporate Client</h2>
+                  <p class="panel-sub">Onboard a B2B enterprise into the ClearLoop multilateral clearing &amp; credit network</p>
+                </div>
+              </div>
+              <form id="register-form" class="form-stack">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="field-label" for="reg-name">Legal Company Name</label>
+                    <input id="reg-name" type="text" class="text-input" placeholder="e.g. Wipro Enterprises Ltd" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="reg-short">Short Ticker / Display Name</label>
+                    <input id="reg-short" type="text" class="text-input" placeholder="e.g. Wipro" maxlength="16" required />
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="field-label" for="reg-gstin">GSTIN / Tax Registration Number</label>
+                    <input id="reg-gstin" type="text" class="text-input" placeholder="e.g. 29AAACW0387R1Z2" maxlength="15" required />
+                    <span class="field-hint">15-character Indian GSTIN (or corporate tax ID)</span>
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="reg-sector">Industry Sector</label>
+                    <select id="reg-sector" class="select-input" required>
+                      <option value="Manufacturing">Manufacturing</option>
+                      <option value="Telecom">Telecom &amp; Digital</option>
+                      <option value="Building Materials">Building Materials</option>
+                      <option value="Engineering & Infra">Engineering &amp; Infra</option>
+                      <option value="Logistics">Supply Chain &amp; Logistics</option>
+                      <option value="IT & Enterprise">IT &amp; Enterprise Services</option>
+                      <option value="Energy & Utilities">Energy &amp; Utilities</option>
+                      <option value="FMCG & Retail">FMCG &amp; Retail</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="field-label" for="reg-city">Headquarters City</label>
+                    <input id="reg-city" type="text" class="text-input" placeholder="e.g. Pune" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="reg-email">Treasury Contact Email</label>
+                    <input id="reg-email" type="email" class="text-input" placeholder="treasury@company.in" required />
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">
+                  Register &amp; Open Client Portal
+                </button>
+              </form>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>Currently Enrolled Pool</h2>
+                  <p class="panel-sub">All active B2B participants available for multilateral netting &amp; NBFC bridge credit</p>
+                </div>
+              </div>
+              <div id="registered-directory" class="directory-grid"></div>
             </div>
           </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- =========================================================
-         VIEW 3: COMPANY SELF-REGISTRATION
-    ========================================================== -->
-    <main id="view-register" class="view">
-      <div class="register-layout">
-        <div class="panel register-card">
-          <div class="panel-header">
-            <div>
-              <h2>Register New Corporate Client</h2>
-              <p class="panel-sub">Onboard a B2B enterprise into the ClearLoop multilateral clearing &amp; credit network</p>
-            </div>
-          </div>
-          <form id="register-form" class="form-stack">
-            <div class="form-row">
-              <div class="form-group">
-                <label class="field-label" for="reg-name">Legal Company Name</label>
-                <input id="reg-name" type="text" class="text-input" placeholder="e.g. Wipro Enterprises Ltd" required />
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="reg-short">Short Ticker / Display Name</label>
-                <input id="reg-short" type="text" class="text-input" placeholder="e.g. Wipro" maxlength="16" required />
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label class="field-label" for="reg-gstin">GSTIN / Tax Registration Number</label>
-                <input id="reg-gstin" type="text" class="text-input" placeholder="e.g. 29AAACW0387R1Z2" maxlength="15" required />
-                <span class="field-hint">15-character Indian GSTIN (or corporate tax ID)</span>
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="reg-sector">Industry Sector</label>
-                <select id="reg-sector" class="select-input" required>
-                  <option value="Manufacturing">Manufacturing</option>
-                  <option value="Telecom">Telecom &amp; Digital</option>
-                  <option value="Building Materials">Building Materials</option>
-                  <option value="Engineering & Infra">Engineering &amp; Infra</option>
-                  <option value="Logistics">Supply Chain &amp; Logistics</option>
-                  <option value="IT & Enterprise">IT &amp; Enterprise Services</option>
-                  <option value="Energy & Utilities">Energy &amp; Utilities</option>
-                  <option value="FMCG & Retail">FMCG &amp; Retail</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label class="field-label" for="reg-city">Headquarters City</label>
-                <input id="reg-city" type="text" class="text-input" placeholder="e.g. Pune" required />
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="reg-email">Treasury Contact Email</label>
-                <input id="reg-email" type="email" class="text-input" placeholder="treasury@company.in" required />
-              </div>
-            </div>
-
-            <button type="submit" class="btn btn-primary btn-full">
-              Register &amp; Open Client Portal
-            </button>
-          </form>
-        </div>
-
-        <div class="panel">
-          <div class="panel-header">
-            <div>
-              <h2>Currently Enrolled Pool</h2>
-              <p class="panel-sub">All active B2B participants available for multilateral netting &amp; NBFC bridge credit</p>
-            </div>
-          </div>
-          <div id="registered-directory" class="directory-grid"></div>
-        </div>
+        </main>
       </div>
-    </main>
+    </div>
   </div>
 
   <!-- Set-Off Certificate Modal -->
@@ -505,8 +625,8 @@
       <div class="modal-header">
         <h2 id="cert-modal-title">Clearing &amp; Set-Off Certificate</h2>
         <div class="modal-actions">
-          <button id="btn-download-cert" class="btn btn-emerald btn-sm">Download HTML Certificate</button>
-          <button id="btn-close-cert" class="btn btn-ghost btn-sm">Close</button>
+          <button id="btn-download-cert" class="btn btn-success btn-sm">Download HTML Certificate</button>
+          <button id="btn-close-cert" class="btn btn-outline btn-sm">Close</button>
         </div>
       </div>
       <div id="cert-preview-body" class="cert-preview-body"></div>
@@ -518,9 +638,9 @@
     <div class="modal-card" style="max-width:540px">
       <div class="modal-header">
         <h2 id="db-modal-title">Database &amp; Cloud Supabase Settings</h2>
-        <button id="btn-close-db" class="btn btn-ghost btn-sm">Close</button>
+        <button id="btn-close-db" class="btn btn-outline btn-sm">Close</button>
       </div>
-      <div style="padding:18px;display:flex;flex-direction:column;gap:14px">
+      <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
         <p class="panel-sub">
           Running locally via <code>python run.py</code> persists to <strong>Local SQLite</strong> (<code>data/clearloop.db</code>).
           To sync live across Vercel or multiple devices, paste your <strong>Supabase Project URL</strong> and <strong>Anon Key</strong> below (after running <code>supabase/schema.sql</code>).
@@ -535,18 +655,18 @@
             <input id="supa-key" type="password" class="text-input" placeholder="eyJhbGciOiJIUzI1NiIs..." />
           </div>
           <div style="display:flex;gap:8px;justify-content:flex-end">
-            <button id="btn-clear-supa" type="button" class="btn btn-rose btn-sm">Disconnect Cloud</button>
-            <button type="submit" class="btn btn-emerald btn-sm">Connect &amp; Sync Supabase</button>
+            <button id="btn-clear-supa" type="button" class="btn btn-destructive btn-sm">Disconnect Cloud</button>
+            <button type="submit" class="btn btn-primary btn-sm">Connect &amp; Sync Supabase</button>
           </div>
         </form>
       </div>
     </div>
   </div>
 
-  <script src="js/data.js?v=0.4.1"></script>
-  <script src="js/netting-engine.js?v=0.4.1"></script>
-  <script src="js/storage.js?v=0.4.1"></script>
-  <script src="js/graph.js?v=0.4.1"></script>
-  <script src="js/app.js?v=0.4.1"></script>
+  <script src="js/data.js?v=0.5.0"></script>
+  <script src="js/netting-engine.js?v=0.5.0"></script>
+  <script src="js/storage.js?v=0.5.0"></script>
+  <script src="js/graph.js?v=0.5.0"></script>
+  <script src="js/app.js?v=0.5.0"></script>
 </body>
 </html>

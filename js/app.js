@@ -1,4 +1,4 @@
-/* ClearLoop v0.4.1 — Full Controller: Payday Clearing, NBFC Bridge Chains, B2B Credit Bureau & Economics */
+/* ClearLoop v0.5.0 — Full Controller: Payday Clearing, NBFC Bridge Chains, B2B Credit Bureau & Economics */
 (function (global) {
   "use strict";
 
@@ -15,6 +15,7 @@
   let activeCertSettlement = null;
   let graphView = null;
   let toastTimer = null;
+  let searchQuery = "";
 
   function saveState() {
     Storage.persist(state).catch(function () {});
@@ -62,6 +63,26 @@
     URL.revokeObjectURL(url);
   }
 
+  function closeMobileSidebar() {
+    const sb = document.getElementById("sidebar");
+    const ov = document.getElementById("sidebar-overlay");
+    if (sb) sb.classList.remove("mobile-open");
+    if (ov) ov.classList.remove("open");
+  }
+
+  function applyTheme(theme) {
+    const isDark = theme === "dark";
+    document.documentElement.classList.toggle("dark", isDark);
+    const moon = document.getElementById("icon-moon");
+    const sun = document.getElementById("icon-sun");
+    if (moon && sun) {
+      moon.classList.toggle("hidden", isDark);
+      sun.classList.toggle("hidden", !isDark);
+    }
+    try { localStorage.setItem("clearloop_theme", isDark ? "dark" : "light"); } catch (_) {}
+    if (graphView) graphView.render();
+  }
+
   function switchView(viewName, clientId) {
     activeView = viewName;
     if (clientId) activeClientId = clientId;
@@ -73,6 +94,30 @@
     document.querySelectorAll(".view").forEach(function (sec) {
       sec.classList.toggle("active", sec.id === "view-" + viewName);
     });
+    const meta = {
+      admin: {
+        crumb: "Admin Dashboard",
+        title: "Admin Clearinghouse Dashboard",
+        sub: "Multilateral zero-cash netting, NBFC closed-loop bridge financing & live B2B credit bureau"
+      },
+      client: {
+        crumb: "Client Portal",
+        title: "Corporate Client Portal",
+        sub: "File GST invoices, bulk import ERP CSV/JSON batches, and approve multilateral set-offs"
+      },
+      register: {
+        crumb: "Register Company",
+        title: "Corporate Onboarding",
+        sub: "Enroll a new B2B enterprise into the ClearLoop multilateral clearing & credit pool"
+      }
+    }[viewName] || { crumb: "Dashboard", title: "ClearLoop", sub: "" };
+    const bc = document.getElementById("breadcrumb-current");
+    const pt = document.getElementById("page-title");
+    const ps = document.getElementById("page-subtitle");
+    if (bc) bc.textContent = meta.crumb;
+    if (pt) pt.textContent = meta.title;
+    if (ps) ps.textContent = meta.sub;
+    closeMobileSidebar();
     renderAll();
     if (viewName === "admin" && graphView) graphView.resize();
   }
@@ -386,7 +431,16 @@
 
     // Company Pool + B2B Credit Bureau Table
     const tbody = document.getElementById("admin-company-table");
-    tbody.innerHTML = state.companies.map(function (c) {
+    const q = searchQuery.trim().toLowerCase();
+    const filteredCompanies = q
+      ? state.companies.filter((c) =>
+          (c.name || "").toLowerCase().includes(q) ||
+          (c.shortName || "").toLowerCase().includes(q) ||
+          (c.gstin || "").toLowerCase().includes(q) ||
+          (c.id || "").toLowerCase().includes(q)
+        )
+      : state.companies;
+    tbody.innerHTML = filteredCompanies.map(function (c) {
       const b = balances[c.id] || { receivables: 0, payables: 0, netPosition: 0 };
       const cs = creditScores[c.id] || { score: 720, tier: "A", creditLimit: 60, interestRate: 12.25 };
       const netClass = b.netPosition > 0 ? "text-emerald" : b.netPosition < 0 ? "text-amber" : "";
@@ -594,7 +648,81 @@
   }
 
   async function init() {
+    // Initialize DropX Light/Dark theme (Light default matching DropX SaaS)
+    let savedTheme = "light";
+    try { savedTheme = localStorage.getItem("clearloop_theme") || "light"; } catch (_) {}
+    applyTheme(savedTheme);
+
     graphView = new GraphView(document.getElementById("payment-graph"), document.getElementById("graph-tooltip"));
+
+    // Theme toggle
+    const themeBtn = document.getElementById("btn-theme-toggle");
+    if (themeBtn) {
+      themeBtn.addEventListener("click", () => {
+        applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
+      });
+    }
+
+    // Sidebar collapse (desktop) / drawer (mobile)
+    const sbBtn = document.getElementById("btn-sidebar-toggle");
+    const sbEl = document.getElementById("sidebar");
+    const sbOv = document.getElementById("sidebar-overlay");
+    const appLayout = document.getElementById("app-layout");
+    if (sbBtn && sbEl && appLayout) {
+      sbBtn.addEventListener("click", () => {
+        if (window.innerWidth < 1024) {
+          sbEl.classList.toggle("mobile-open");
+          if (sbOv) sbOv.classList.toggle("open");
+        } else {
+          appLayout.classList.toggle("sidebar-collapsed");
+          setTimeout(() => { if (graphView) graphView.resize(); }, 220);
+        }
+      });
+    }
+    if (sbOv) sbOv.addEventListener("click", closeMobileSidebar);
+
+    // Fullscreen toggle
+    const fsBtn = document.getElementById("btn-fullscreen");
+    if (fsBtn) {
+      fsBtn.addEventListener("click", () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+    }
+
+    // Topbar search + Ctrl+K shortcut
+    const searchInput = document.getElementById("topbar-search");
+    if (searchInput) {
+      searchInput.addEventListener("input", (e) => {
+        searchQuery = e.target.value || "";
+        renderAdmin();
+      });
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          searchInput.focus();
+        }
+      });
+    }
+
+    // Sidebar quick-action shortcuts
+    const sideLoops = document.getElementById("side-nav-loops");
+    if (sideLoops) sideLoops.addEventListener("click", () => { switchView("admin"); switchRightTab("cycles"); });
+    const sideChains = document.getElementById("side-nav-chains");
+    if (sideChains) sideChains.addEventListener("click", () => { switchView("admin"); switchRightTab("chains"); });
+    const sideImport = document.getElementById("side-nav-import");
+    if (sideImport) sideImport.addEventListener("click", () => {
+      const inp = document.getElementById("admin-bulk-input");
+      if (inp) inp.click();
+    });
+    const sideDb = document.getElementById("side-nav-db");
+    if (sideDb) sideDb.addEventListener("click", () => {
+      const btn = document.getElementById("btn-db-config");
+      if (btn) btn.click();
+    });
 
     const loaded = await Storage.initAndLoad(SeedData.getInitialState);
     state = loaded.state;

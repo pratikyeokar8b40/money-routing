@@ -1,4 +1,4 @@
-/* ClearLoop v0.4.1 — Multilateral Netting, Open-Chain NBFC Bridge Engine, B2B Credit Bureau & Certificates */
+/* ClearLoop v0.5.0 — Multilateral Netting, Open-Chain NBFC Bridge Engine, B2B Credit Bureau & Certificates */
 (function (global) {
   "use strict";
 
@@ -755,7 +755,7 @@
       "  <div style='display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:16px'>" +
       "    <div>" +
       "      <div style='font-size:20px;font-weight:800;letter-spacing:-0.02em'>CLEARLOOP CLEARINGHOUSE</div>" +
-      "      <div style='font-size:12px;color:#475569'>" + (isBridge ? "NBFC Closed-Loop Escrow Bridge Cascade Certificate" : "Multilateral B2B Obligation Set-Off Certificate") + " · v0.4.1</div>" +
+      "      <div style='font-size:12px;color:#475569'>" + (isBridge ? "NBFC Closed-Loop Escrow Bridge Cascade Certificate" : "Multilateral B2B Obligation Set-Off Certificate") + " · v0.5.0</div>" +
       "    </div>" +
       "    <div style='text-align:right;font-size:12px'>" +
       "      <div><strong>Cert ID:</strong> <span style='font-family:monospace'>" + esc(settlement.id) + "</span></div>" +

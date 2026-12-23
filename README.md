@@ -1,6 +1,6 @@
 # ClearLoop — B2B Multilateral Clearinghouse, NBFC Bridge & B2B Credit Bureau
 
-**Version:** `0.4.1`  
+**Version:** `0.5.0`  
 **Domain:** B2B FinTech · Multilateral Debt Netting · Trade Credit Protection · NBFC LSP & B2B Credit Bureau  
 
 ClearLoop unlocks trapped B2B working capital using a **3-Layer Clearing & Credit Architecture**:
@@ -10,15 +10,13 @@ ClearLoop unlocks trapped B2B working capital using a **3-Layer Clearing & Credi
 
 ---
 
-## What's New in v0.4.1
+## What's New in v0.5.0
 
-- **Zero-Overflow Payment Dependency Graph (`js/graph.js`):** Replaced clipped text inside circles with crisp 2–3 letter tickers inside each node, external full-name pill badges positioned radially outside the ring with canvas-bounds clamping, taller `540px` canvas, and top-layer edge amount pills (`₹22L`) so labels never overlap nodes.
-- **Unified Bulk CSV & JSON Import (Admin + Client Portal):** Upload **Client CSV** (`direction,counterpartyId`), **Network CSV** (`fromId,toId`), or **JSON batches** (`{ companies, invoices }`) directly from the Admin Graph toolbar (**Import CSV / JSON**) or the Client Portal.
-- **Ready-to-Demo Sample Files (`sample-imports/`):**
-  - `sample-imports/airtel-erp-invoices.csv` — Client Portal CSV (3 invoices for Airtel creating new loops).
-  - `sample-imports/network-new-cycle-invoices.csv` — Admin Network CSV (4 invoices adding a new `L&T → Jio → Bharat Forge → L&T` loop).
-  - `sample-imports/hackathon-demo-batch.json` — Admin JSON batch (auto-registers 2 new companies, **Wipro** & **Adani Ports**, + 3 invoices forming a live `Wipro → Adani Ports → Airtel → Wipro` loop).
-- **Cache-Busted Assets (`?v=0.4.1`):** Ensures browser refreshes immediately pick up the latest dark-mode CSS and JS after zip updates.
+- **DropX Admin SaaS UI Redesign:** Rebuilt the entire interface using the **DropX Admin SaaS Design System**:
+  - **Light & Dark Mode Toggle:** Clean Light Mode default (`#f9fafb` canvas, `#ffffff` cards, `#6366f1` indigo accents) + full Dark Mode (`.dark` `#0f172a` / `#1e293b` with `#334155` dark-card contrast fix), persisted in `localStorage` and mirrored live on the HTML5 Canvas payment graph.
+  - **252px Collapsible Left Sidebar & 69px Sticky Translucent Topbar:** Grouped navigation (`Clearinghouse`, `Operations`, `Infrastructure`), `Ctrl+K` live company/GSTIN search bar, fullscreen toggle, DB status pill, and breadcrumbs.
+  - **135° Gradient KPI Stat Cards & Flat Button System:** Executive indigo, ocean, emerald, and crimson gradient KPI cards, Geist typography, `12px` card radii, `8px` flat shadowless buttons, and rounded `8px` liquidity progress bars.
+- **All v0.4.1 Capabilities Preserved:** Unified Admin + Client CSV/JSON bulk import (`sample-imports/`), zero-overflow graph labels, NBFC bridge lending, 30th Payday Clearing Run, SQLite + Supabase persistence, and downloadable Set-Off Certificates.
 
 ---
 
@@ -30,15 +28,11 @@ python run.py
 ```
 Flags: `python run.py --reset` (reset SQLite demo DB), `python run.py --test` (run all automated tests).
 
-### 2. Cloud Supabase & Vercel
-- Run `supabase/schema.sql` in Supabase SQL Editor (includes `bridge_loans` table).
-- Connect via the top-bar **`DB:`** button or `.env`, and deploy with `npx vercel --prod`.
+### 2. Sample Bulk Imports (`sample-imports/`)
+- `sample-imports/hackathon-demo-batch.json` — Registers **Wipro & Adani Ports** + 3 invoices forming a live loop.
+- `sample-imports/network-new-cycle-invoices.csv` — Admin Network CSV (`fromId,toId`) adding 4 invoices.
+- `sample-imports/airtel-erp-invoices.csv` — Client Portal CSV (`direction,counterpartyId`) for Airtel.
 
----
-
-## 3-Minute Winning Hackathon Demo Script (v0.4.1)
-
-1. **The Problem & Live Graph (0:00–0:40):** Show the 10-company pool on the Admin Dashboard, highlighting closed loops (emerald) and open chains (amber).
-2. **Live Bulk Import (0:40–1:15):** Click **Import CSV / JSON** on the Admin Graph and select `sample-imports/hackathon-demo-batch.json` — watch **Wipro** and **Adani Ports** join the graph and immediately form a new clearable loop.
-3. **Layer 1 + Layer 2 Clearing (1:15–2:00):** Click **Run 30th Payday Clearing** (or settle a closed cycle with ₹0 cash, then click **Finance via NBFC** on a 3-hop open chain to show 1 loan clearing 3x the debt via closed-loop escrow).
-4. **Business Model, B2B CIBIL & Certificate (2:00–3:00):** Point to the **Platform Economics & Protection Pool** bar, the **B2B Credit Score (300–900)** column, and open **Bharti Airtel** in the Client Portal to show a downloadable **Multilateral Set-Off Certificate**.
+### 3. Cloud Supabase & Vercel
+- Run `supabase/schema.sql` in Supabase SQL Editor and connect via the top-bar **`DB:`** button or `.env`.
+- Deploy with `npx vercel --prod`.
