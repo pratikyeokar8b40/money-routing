@@ -55,6 +55,9 @@
   }
 
   async function getStatus() {
+    if (!window.location.protocol.startsWith("http")) {
+      return { gemini: false, groq: false, openrouter: false, gstApi: false, activeTier: "Offline Deterministic Engine" };
+    }
     try {
       const r = await fetch("/api/ai/status", { cache: "no-store" });
       if (r.ok) return await r.json();

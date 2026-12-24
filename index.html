@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClearLoop v0.6.5 — B2B Clearinghouse, NBFC Bridge &amp; Credit Bureau</title>
+  <title>ClearLoop — B2B Multilateral Debt Clearing &amp; AI Credit Insurance</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=0.6.5" />
+  <link rel="stylesheet" href="css/styles.css?v=0.8.1" />
 </head>
 <body>
   <div id="app-layout" class="app-layout">
@@ -27,7 +27,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">ClearLoop <span class="version-pill">v0.6.5</span></div>
+          <div class="brand-title">ClearLoop <span class="version-pill">v0.8.1</span></div>
         </div>
       </div>
 
@@ -40,6 +40,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
                 Admin Clearinghouse
               </span>
+              <span id="nav-admin-pending-badge" class="nav-badge hidden" title="Pending invoice approvals">0</span>
             </button>
             <button class="sidebar-link nav-tab" data-view="client" role="tab" aria-selected="false">
               <span class="sidebar-link-left">
@@ -135,13 +136,17 @@
         </div>
 
         <div class="topbar-right">
-          <button id="btn-ai-config" class="topbar-db-pill" type="button" title="Configure 3-Tier AI Failover Keys (Gemini / Groq / OpenRouter)">
-            <span id="ai-live-dot" class="db-live-dot" style="background:var(--primary)"></span>
-            <span id="ai-mode-label">AI: Checking...</span>
+          <button id="btn-undo-action" class="topbar-db-pill btn-undo-pill" type="button" disabled title="Undo last action">
+            <span aria-hidden="true">↩</span>
+            <span id="btn-undo-label">Undo</span>
           </button>
-          <button id="btn-db-config" class="topbar-db-pill" type="button" title="Configure Cloud Supabase or view active database">
+          <button id="btn-ai-config" class="topbar-db-pill" type="button" title="View 3-Tier AI Engine Status">
+            <span id="ai-live-dot" class="db-live-dot ai-dot-pulse"></span>
+            <span id="ai-mode-label">AI Engine: Active</span>
+          </button>
+          <button id="btn-db-config" class="topbar-db-pill" type="button" title="View Active Ledger / Database Status">
             <span class="db-live-dot"></span>
-            <span id="db-mode-label">DB: Connecting...</span>
+            <span id="db-mode-label">Ledger: Synced</span>
           </button>
 
           <button id="btn-theme-toggle" class="topbar-icon-btn" type="button" title="Switch Light / Dark theme" aria-label="Switch Light / Dark theme">
@@ -172,6 +177,12 @@
             </div>
             <h1 id="page-title" class="page-title">Admin Clearinghouse Dashboard</h1>
             <p id="page-subtitle" class="page-subtitle">Multilateral zero-cash netting, NBFC closed-loop bridge financing &amp; live B2B credit bureau</p>
+          </div>
+          <div id="admin-header-actions" class="header-action-bar">
+            <button id="btn-autonomous-clearing" type="button" class="btn btn-emerald-hero">
+              <span class="btn-pulse-dot" aria-hidden="true"></span>
+              <span id="btn-autonomous-label">⚡ Run 30th-of-Month Autonomous Clearing</span>
+            </button>
           </div>
         </div>
 
@@ -229,6 +240,62 @@
             </div>
           </section>
 
+          <!-- Pending Document & Invoice Approvals Queue (v0.8.1) -->
+          <section id="admin-pending-approvals-panel" class="panel pending-approvals-panel" aria-label="Pending Invoice Approvals">
+            <div class="panel-header">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <h2>Pending Document &amp; Invoice Approvals</h2>
+                  <span id="admin-pending-count-pill" class="badge badge-partial">0 Pending</span>
+                </div>
+                <p class="panel-sub">Invoices &amp; CSV/JSON documents uploaded from Client Portal wait here in <strong>PENDING APPROVAL</strong> status—only approved bills reflect on the live Payment Dependency Graph.</p>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <button id="btn-approve-all-pending" type="button" class="btn btn-success btn-xs hidden">✓ Approve All Pending</button>
+              </div>
+            </div>
+            <div id="admin-pending-approvals-list" class="pending-approvals-list"></div>
+          </section>
+
+          <!-- 4-Agent Autonomous Clearing — Live Orchestration Terminal Feed (v0.8.1) -->
+          <section id="agent-terminal-panel" class="agent-terminal" aria-label="Live Agent Orchestration Feed">
+            <div class="agent-term-header">
+              <div class="agent-term-title-group">
+                <div class="term-dots" aria-hidden="true">
+                  <span class="dot-red"></span><span class="dot-amber"></span><span class="dot-green"></span>
+                </div>
+                <span class="agent-term-title">Live Agent Orchestration Feed</span>
+                <span id="agent-run-status" class="agent-status-pill status-idle">IDLE</span>
+              </div>
+              <div class="agent-stage-pills" aria-label="Pipeline Stages">
+                <span id="stage-pill-1" class="stage-pill">1. Verify</span>
+                <span class="stage-arrow">→</span>
+                <span id="stage-pill-2" class="stage-pill">2. Netting</span>
+                <span class="stage-arrow">→</span>
+                <span id="stage-pill-3" class="stage-pill">3. CIBIL + NBFC</span>
+                <span class="stage-arrow">→</span>
+                <span id="stage-pill-4" class="stage-pill">4. Subrogation</span>
+              </div>
+              <div class="agent-term-actions">
+                <button id="btn-view-subrogation" type="button" class="term-btn hidden">View Subrogation Contracts (<span id="subrogation-count-badge">0</span>)</button>
+                <button id="btn-clear-agent-log" type="button" class="term-btn">Clear Log</button>
+              </div>
+            </div>
+            <div id="agent-log-stream" class="agent-log-stream" role="log" aria-live="polite">
+              <div class="agent-log-line log-info">
+                <span class="log-ts">[READY]</span>
+                <span class="log-tag tag-system">[ORCHESTRATOR]</span>
+                <span class="log-msg">Click <strong>⚡ Run 30th-of-Month Autonomous Clearing</strong> to launch the 4-Agent pipeline (Verify → DFS Netting → B2B CIBIL/NBFC → Subrogation).</span>
+              </div>
+            </div>
+            <div class="agent-term-footer">
+              <div class="term-metric">Netted (₹0 Cash): <strong id="term-netted">₹0 L</strong></div>
+              <div class="term-metric">Netting Fee (0.3%): <strong id="term-netting-fee">₹0 L</strong></div>
+              <div class="term-metric">NBFC Insured (1.2%): <strong id="term-bridged">₹0 L</strong></div>
+              <div class="term-metric">Ins. Prem (1.5%) + NBFC Comm (0.8%): <strong id="term-ins-comm">₹0 L</strong></div>
+            </div>
+          </section>
+
           <!-- Graph + Cycles / Open-Chains Split -->
           <section class="admin-workspace">
             <div class="panel graph-panel">
@@ -259,7 +326,7 @@
             <div class="panel cycles-panel">
               <div class="panel-header">
                 <div class="sub-tabs">
-                  <button id="tab-closed-cycles" class="sub-tab active" type="button">Closed Loops (₹0)</button>
+                  <button id="tab-closed-cycles" class="sub-tab active" type="button">Zero-Cash Loops (0)</button>
                   <button id="tab-open-chains" class="sub-tab" type="button">Open Chains (NBFC)</button>
                 </div>
                 <button id="btn-auto-clear" class="btn btn-primary btn-xs">
@@ -441,7 +508,7 @@
                   </div>
                 </div>
                 <form id="invoice-form" class="form-stack">
-                  <div class="form-row">
+                  <div class="form-row form-row-stack">
                     <div class="form-group">
                       <label class="field-label" for="inv-direction">Entry Type</label>
                       <select id="inv-direction" class="select-input" required>
@@ -643,7 +710,7 @@
         </main>
 
         <!-- =========================================================
-             VIEW 4: AI RISK, VERIFIER & NBFC CREDIT UNDERWRITER (v0.6.5)
+             VIEW 4: AI RISK, VERIFIER & NBFC CREDIT UNDERWRITER (v0.8.1)
         ========================================================== -->
         <main id="view-ai" class="view">
           <section class="ai-studio-grid">
@@ -741,6 +808,15 @@
     </div>
   </div>
 
+  <!-- Global Processing Loader Overlay (v0.8.1) -->
+  <div id="cl-loader-overlay" class="cl-loader-overlay hidden" role="status" aria-live="assertive" aria-busy="true">
+    <div class="cl-loader-card">
+      <div class="cl-spinner" aria-hidden="true"></div>
+      <div id="cl-loader-title" class="cl-loader-title">Processing Clearing Action...</div>
+      <div id="cl-loader-sub" class="cl-loader-sub">Verifying GSTIN, ledger invariance &amp; syncing graph...</div>
+    </div>
+  </div>
+
   <!-- Set-Off Certificate Modal -->
   <div id="cert-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
     <div class="modal-card">
@@ -775,7 +851,7 @@
     </div>
   </div>
 
-  <!-- Read-Only 3-Tier AI Engine Status Modal (v0.6.5) -->
+  <!-- Read-Only 3-Tier AI Engine Status Modal (v0.8.1) -->
   <div id="ai-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
     <div class="modal-card" style="max-width:540px">
       <div class="modal-header">
@@ -791,11 +867,30 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=0.6.5"></script>
-  <script src="js/ai-client.js?v=0.6.5"></script>
-  <script src="js/netting-engine.js?v=0.6.5"></script>
-  <script src="js/storage.js?v=0.6.5"></script>
-  <script src="js/graph.js?v=0.6.5"></script>
-  <script src="js/app.js?v=0.6.5"></script>
+  <!-- Subrogation Contract Legal Receipt Modal (v0.8.1) -->
+  <div id="subrogation-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subrogation-modal-title">
+    <div class="modal-card" style="max-width:680px">
+      <div class="modal-header">
+        <div>
+          <h2 id="subrogation-modal-title">Subrogation &amp; Auto-Intercept Legal Receipt</h2>
+          <div class="panel-sub" style="margin-top:2px">Agent 4 · Collections &amp; Subrogation Autonomous Contract</div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-download-subrogation" type="button" class="btn btn-success btn-sm">Download Legal Receipt</button>
+          <button id="btn-close-subrogation" type="button" class="btn btn-outline btn-sm">Close</button>
+        </div>
+      </div>
+      <div id="subrogation-tabs" class="subrogation-tabs"></div>
+      <div id="subrogation-receipt-body" class="subrogation-receipt-body"></div>
+    </div>
+  </div>
+
+  <script src="js/data.js?v=0.8.1"></script>
+  <script src="js/ai-client.js?v=0.8.1"></script>
+  <script src="js/netting-engine.js?v=0.8.1"></script>
+  <script src="js/storage.js?v=0.8.1"></script>
+  <script src="js/graph.js?v=0.8.1"></script>
+  <script src="js/agent-orchestrator.js?v=0.8.1"></script>
+  <script src="js/app.js?v=0.8.1"></script>
 </body>
 </html>

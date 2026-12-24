@@ -10,11 +10,16 @@
     return Math.round((Number(val) + Number.EPSILON) * 100) / 100;
   }
 
+  function isLiveInvoice(inv) {
+    return inv && inv.status !== "PENDING_APPROVAL" && inv.status !== "REJECTED";
+  }
+
   function buildGraph(invoices) {
     const adj = {};
     const edgeMap = {};
 
     invoices.forEach(function (inv) {
+      if (!isLiveInvoice(inv)) return;
       const rem = round2(inv.remainingAmount);
       if (rem <= EPS || inv.fromId === inv.toId) return;
 
@@ -53,6 +58,7 @@
     });
 
     invoices.forEach(function (inv) {
+      if (!isLiveInvoice(inv)) return;
       const orig = round2(inv.originalAmount);
       const rem = round2(inv.remainingAmount);
       const settled = round2(orig - rem);

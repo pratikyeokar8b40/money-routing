@@ -1,4 +1,4 @@
-// ClearLoop v0.6.5 — Vercel Serverless Health Check
+// ClearLoop v0.8.1 — Vercel Serverless Health Check
 function envTrim(name) {
   return String(process.env[name] || "").trim();
 }
@@ -14,7 +14,7 @@ module.exports = function handler(req, res) {
   res.status(200).json({
     status: "ok",
     service: "ClearLoop",
-    version: "0.6.5",
+    version: "0.8.1",
     runtime: "vercel-serverless",
     supabaseConfigured: hasSupaUrl && hasSupaKey,
     ai: {

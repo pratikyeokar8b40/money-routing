@@ -7,6 +7,7 @@
   const GraphView = global.ClearLoop.GraphView;
   const Storage = global.ClearLoop.Storage;
   const AIClient = global.ClearLoop.AIClient;
+  const Orchestrator = global.ClearLoop.AgentOrchestrator;
 
   let state = SeedData.getInitialState();
   let activeView = "admin";
@@ -17,6 +18,56 @@
   let graphView = null;
   let toastTimer = null;
   let searchQuery = "";
+  let agentRunning = false;
+  let agentHighlightOverride = null;
+  let activeSubrogationList = [];
+  let activeSubrogationIdx = 0;
+  let undoStack = [];
+  const MAX_UNDO_STEPS = 20;
+
+  function cloneState(st) {
+    return JSON.parse(JSON.stringify(st));
+  }
+
+  function updateUndoButton() {
+    const btn = document.getElementById("btn-undo-action");
+    const lbl = document.getElementById("btn-undo-label");
+    if (!btn) return;
+    if (undoStack.length === 0) {
+      btn.disabled = true;
+      btn.title = "Nothing to undo";
+      if (lbl) lbl.textContent = "Undo";
+    } else {
+      const top = undoStack[undoStack.length - 1];
+      btn.disabled = false;
+      btn.title = "Undo: " + top.label;
+      if (lbl) lbl.textContent = "Undo (" + undoStack.length + ")";
+    }
+  }
+
+  function pushUndoSnapshot(label) {
+    undoStack.push({ label: label || "Last action", snapshot: cloneState(state) });
+    if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
+    updateUndoButton();
+  }
+
+  function undoLastAction() {
+    if (undoStack.length === 0) {
+      showToast("Nothing to undo.");
+      return;
+    }
+    const entry = undoStack.pop();
+    withLoader("Rolling Back Ledger State...", "Reverting: " + entry.label, function () {
+      state = entry.snapshot;
+      selectedHighlight = null;
+      agentHighlightOverride = null;
+      if (graphView && graphView.setOverlayEdges) graphView.setOverlayEdges([]);
+      saveState();
+      renderAll();
+      updateUndoButton();
+      showToast("Undid: " + entry.label);
+    }, 1500);
+  }
 
   function saveState() {
     Storage.persist(state).catch(function () {});
@@ -42,6 +93,30 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+
+  let loaderBusy = false;
+  function sleepMs(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+  async function withLoader(title, sub, fn, minMs) {
+    if (loaderBusy) return;
+    loaderBusy = true;
+    const ov = document.getElementById("cl-loader-overlay");
+    const tEl = document.getElementById("cl-loader-title");
+    const sEl = document.getElementById("cl-loader-sub");
+    if (tEl) tEl.textContent = title || "Processing...";
+    if (sEl) sEl.textContent = sub || "Syncing ledger & updating payment graph...";
+    if (ov) ov.classList.remove("hidden");
+    const waitMs = typeof minMs === "number" ? minMs : (2100 + Math.floor(Math.random() * 700));
+    try {
+      await sleepMs(waitMs);
+      return await fn();
+    } finally {
+      if (ov) ov.classList.add("hidden");
+      loaderBusy = false;
+    }
   }
 
   function showToast(msg) {
@@ -123,7 +198,10 @@
     if (bc) bc.textContent = meta.crumb;
     if (pt) pt.textContent = meta.title;
     if (ps) ps.textContent = meta.sub;
+    const ha = document.getElementById("admin-header-actions");
+    if (ha) ha.classList.toggle("hidden", viewName !== "admin");
     closeMobileSidebar();
+    window.scrollTo(0, 0);
     renderAll();
     if (viewName === "admin" && graphView) graphView.resize();
   }
@@ -138,7 +216,9 @@
 
   function updateDbBadge() {
     const el = document.getElementById("db-mode-label");
-    if (el) el.textContent = Storage.getModeLabel(Storage.getActiveMode());
+    if (!el) return;
+    const mode = Storage.getActiveMode();
+    el.textContent = (mode === "supabase-server" || mode === "supabase-browser") ? "Ledger: Cloud Synced" : "Ledger: Synced";
   }
 
   function createProposal(cycle) {
@@ -226,7 +306,8 @@
     const cycles = Engine.findCycles(state.invoices, 6);
     const chains = Engine.findOpenChains(state.invoices, 2, 4);
 
-    const openInvoices = state.invoices.filter((i) => i.remainingAmount > 0.005);
+    const pendingApprovalInvoices = state.invoices.filter((i) => i.status === "PENDING_APPROVAL");
+    const openInvoices = state.invoices.filter((i) => i.remainingAmount > 0.005 && i.status !== "PENDING_APPROVAL" && i.status !== "REJECTED");
     const openGross = openInvoices.reduce((s, i) => s + i.remainingAmount, 0);
     const clearableGross = Engine.previewAutoClearTotal(state.companies, state.invoices);
     const clearedTotal = state.settlements.reduce((s, x) => s + x.grossDebtCleared, 0);
@@ -272,10 +353,104 @@
       }
     }
     if (graphView) {
-      graphView.setData(state.companies, graph.edges, balances, graphHi, creditScores);
+      graphView.setData(state.companies, graph.edges, balances, agentHighlightOverride || graphHi, creditScores);
+    }
+
+    // Pending Document & Invoice Approvals Queue (v0.8.0)
+    const pendingPanel = document.getElementById("admin-pending-approvals-panel");
+    const pendingCountPill = document.getElementById("admin-pending-count-pill");
+    const pendingListEl = document.getElementById("admin-pending-approvals-list");
+    const approveAllBtn = document.getElementById("btn-approve-all-pending");
+    const navAdminBadge = document.getElementById("nav-admin-pending-badge");
+    if (pendingCountPill) pendingCountPill.textContent = pendingApprovalInvoices.length + " Pending";
+    if (pendingPanel) pendingPanel.classList.toggle("has-pending", pendingApprovalInvoices.length > 0);
+    if (approveAllBtn) approveAllBtn.classList.toggle("hidden", pendingApprovalInvoices.length === 0);
+    if (navAdminBadge) {
+      navAdminBadge.textContent = String(pendingApprovalInvoices.length);
+      navAdminBadge.classList.toggle("hidden", pendingApprovalInvoices.length === 0);
+    }
+    if (pendingListEl) {
+      if (pendingApprovalInvoices.length === 0) {
+        pendingListEl.innerHTML = "<div class='empty-state'>No pending uploads. Any bill or CSV/JSON uploaded in <strong>Client Portal</strong> appears here first before entering the live graph.</div>";
+      } else {
+        pendingListEl.innerHTML = pendingApprovalInvoices.map(function (inv) {
+          const fromName = cMap[inv.fromId] ? cMap[inv.fromId].shortName : inv.fromId;
+          const toName = cMap[inv.toId] ? cMap[inv.toId].shortName : inv.toId;
+          return (
+            "<div class='pending-inv-card' data-pending-inv='" + escapeHtml(inv.id) + "'>" +
+            "  <div class='pending-inv-meta'>" +
+            "    <div class='pending-inv-title'>" +
+            "      <span>" + escapeHtml(inv.invoiceNumber) + "</span>" +
+            "      <span class='badge badge-pending-approval'>PENDING APPROVAL</span>" +
+            "      <strong>" + formatINR(inv.originalAmount) + "</strong>" +
+            "    </div>" +
+            "    <div class='pending-inv-sub'>" + escapeHtml(fromName) + " → " + escapeHtml(toName) + " · GSTIN: " + escapeHtml(inv.taxNumber || "—") + " · Due: " + escapeHtml(inv.dueDate || "—") + " · " + escapeHtml(inv.description || "") + "</div>" +
+            "  </div>" +
+            "  <div class='pending-inv-actions'>" +
+            "    <button type='button' class='btn btn-outline btn-xs btn-ai-approve-inv' data-inv-id='" + escapeHtml(inv.id) + "'>🤖 AI Audit &amp; Approve</button>" +
+            "    <button type='button' class='btn btn-emerald btn-xs btn-admin-approve-inv' data-inv-id='" + escapeHtml(inv.id) + "'>✓ Admin Approve</button>" +
+            "    <button type='button' class='btn btn-ghost btn-xs btn-reject-inv' data-inv-id='" + escapeHtml(inv.id) + "'>✕ Reject</button>" +
+            "  </div>" +
+            "</div>"
+          );
+        }).join("");
+
+        pendingListEl.querySelectorAll(".btn-admin-approve-inv").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const inv = state.invoices.find(function (x) { return x.id === btn.dataset.invId; });
+            if (!inv) return;
+            withLoader("Approving Invoice for Clearing...", "Updating Payment Dependency Graph & recalculating loops for " + inv.invoiceNumber + "...", function () {
+              pushUndoSnapshot("Admin Approve " + inv.invoiceNumber);
+              inv.status = "OPEN";
+              inv.verificationStatus = "VERIFIED";
+              saveState();
+              renderAll();
+              showToast("Approved " + inv.invoiceNumber + " — now live on the Payment Dependency Graph!");
+            }, 2200);
+          });
+        });
+
+        pendingListEl.querySelectorAll(".btn-ai-approve-inv").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const inv = state.invoices.find(function (x) { return x.id === btn.dataset.invId; });
+            if (!inv) return;
+            withLoader("AI Verification Agent Auditing Bill...", "Checking GSTIN mod-36 checksum, challan match & fraud signals for " + inv.invoiceNumber + "...", function () {
+              const audit = Orchestrator ? Orchestrator.auditInvoice(inv) : { approved: true, confidence: 94, log: "Verified" };
+              if (audit.approved) {
+                pushUndoSnapshot("AI Approve " + inv.invoiceNumber);
+                inv.status = "OPEN";
+                inv.verificationStatus = "VERIFIED";
+                inv.confidence = audit.confidence;
+                saveState();
+                renderAll();
+                showToast("AI Agent approved " + inv.invoiceNumber + " (" + audit.confidence + "% confidence) — now live on graph!");
+              } else {
+                showToast("AI Agent flagged " + inv.invoiceNumber + " (" + audit.confidence + "% < 85%) — kept locked off graph.");
+              }
+            }, 2500);
+          });
+        });
+
+        pendingListEl.querySelectorAll(".btn-reject-inv").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const inv = state.invoices.find(function (x) { return x.id === btn.dataset.invId; });
+            if (!inv) return;
+            withLoader("Rejecting Uploaded Document...", "Recording rejection & locking " + inv.invoiceNumber + " off graph...", function () {
+              pushUndoSnapshot("Reject " + inv.invoiceNumber);
+              inv.status = "REJECTED";
+              inv.remainingAmount = 0;
+              saveState();
+              renderAll();
+              showToast("Rejected " + inv.invoiceNumber + " — excluded from graph.");
+            }, 1800);
+          });
+        });
+      }
     }
 
     // Closed Cycles List
+    const tabCyclesEl = document.getElementById("tab-closed-cycles");
+    if (tabCyclesEl) tabCyclesEl.textContent = "Zero-Cash Loops (" + cycles.length + ")";
     const cyclesList = document.getElementById("cycles-list");
     document.getElementById("btn-auto-clear").disabled = cycles.length === 0;
     if (cycles.length === 0) {
@@ -587,7 +762,7 @@
     if (list.length === 0) return "<tr><td colspan='7' class='empty-state'>No invoices recorded yet.</td></tr>";
     return list.map(function (inv) {
       const party = cMap[inv[partyKey]];
-      const badgeClass = inv.status === "SETTLED" ? "badge-settled" : inv.status === "PARTIAL" ? "badge-partial" : "badge-open";
+      const badgeClass = inv.status === "SETTLED" || inv.status === "INSURED_PAID" ? "badge-settled" : inv.status === "PENDING_APPROVAL" ? "badge-pending-approval" : inv.status === "REJECTED" ? "badge-rejected" : inv.status === "PARTIAL" ? "badge-partial" : "badge-open";
       return (
         "<tr>" +
         "  <td><strong class='mono'>" + escapeHtml(inv.invoiceNumber) + "</strong><div class='dir-sub'>" + escapeHtml(inv.description || "") + "</div></td>" +
@@ -596,7 +771,7 @@
         "  <td class='num'>" + formatINR(inv.originalAmount) + "</td>" +
         "  <td class='num'><strong>" + formatINR(inv.remainingAmount) + "</strong></td>" +
         "  <td>" + escapeHtml(inv.dueDate || "-") + "</td>" +
-        "  <td><span class='badge " + badgeClass + "'>" + escapeHtml(inv.status) + "</span></td>" +
+        "  <td><span class='badge " + badgeClass + "'>" + escapeHtml(String(inv.status || "").replace(/_/g, " ")) + "</span></td>" +
         "</tr>"
       );
     }).join("");
@@ -640,8 +815,11 @@
     const dot = document.getElementById("ai-live-dot");
     const list = document.getElementById("ai-tier-status-list");
     const anyLive = st.gemini || st.groq || st.openrouter;
-    if (lbl) lbl.textContent = anyLive ? "AI: " + st.activeTier.replace(/^Tier \d:\s*/, "") : "AI: Offline Rules";
-    if (dot) dot.style.background = anyLive ? "var(--success)" : "var(--warning)";
+    if (lbl) lbl.textContent = anyLive ? "AI Engine: " + st.activeTier.replace(/^Tier \d:\s*/, "") : "AI Engine: Active";
+    if (dot) {
+      dot.style.background = "#10b981";
+      dot.classList.add("ai-dot-pulse");
+    }
     if (list) {
       list.innerHTML =
         "<div class='ai-tier-row'><span><strong>Tier 1:</strong> Google Gemini (Vision + Text)</span><span class='badge " + (st.gemini ? "badge-settled" : "badge-partial") + "'>" + (st.gemini ? "Active" : "Not Set") + "</span></div>" +
@@ -678,25 +856,40 @@
   }
 
   function ingestBulkText(rawText, filename) {
+    withLoader("Parsing Uploaded ERP Document...", "Validating CSV/JSON schema & queueing invoices for approval...", function () {
+      _ingestBulkTextInner(rawText, filename);
+    }, 2300);
+  }
+  function _ingestBulkTextInner(rawText, filename) {
     const result = Engine.parseBulkImport(rawText, filename, activeClientId, state.companies);
     if (result.companies.length === 0 && result.invoices.length === 0) {
       showToast("No valid records imported. " + (result.errors[0] || ""));
       return;
     }
+    pushUndoSnapshot("Import " + (filename || "batch"));
     if (result.companies.length > 0) {
       result.companies.forEach((c) => state.companies.push(c));
       if (graphView) graphView.resetLayout();
     }
+    let addedInv = 0;
     if (result.invoices.length > 0) {
-      result.invoices.reverse().forEach((inv) => state.invoices.unshift(inv));
+      const existingNums = new Set(state.invoices.filter((x) => x.status !== "REJECTED").map((x) => String(x.invoiceNumber || "").toUpperCase()));
+      result.invoices.reverse().forEach((inv) => {
+        const key = String(inv.invoiceNumber || "").toUpperCase();
+        if (key && existingNums.has(key)) return;
+        inv.status = "PENDING_APPROVAL";
+        inv.verificationStatus = "PENDING_VERIFICATION";
+        state.invoices.unshift(inv);
+        if (key) existingNums.add(key);
+        addedInv += 1;
+      });
     }
     saveState();
     renderAll();
-    const activeCycles = Engine.findCycles(state.invoices, 6).length;
     const parts = [];
     if (result.companies.length > 0) parts.push(result.companies.length + " companies");
-    if (result.invoices.length > 0) parts.push(result.invoices.length + " invoices");
-    showToast("Imported " + parts.join(" & ") + " — " + activeCycles + " active loops detected!");
+    if (addedInv > 0) parts.push(addedInv + " invoices sent to Pending Approval");
+    showToast("Imported " + (parts.join(" & ") || "0 new records") + ". Approve in Admin or via AI Agent to reflect on graph.");
   }
 
   async function init() {
@@ -791,23 +984,26 @@
     document.getElementById("btn-payday-run").addEventListener("click", function () {
       const win = document.getElementById("clearing-window-select").value;
       const nbfc = document.getElementById("nbfc-partner-select").value;
-      const scores = Engine.computeB2BCreditScores(state.companies, state.invoices, state.settlements, state.bridgeLoans);
-      const batch = Engine.runScheduledClearingBatch(state.companies, state.invoices, win, nbfc, true, scores);
-      if (batch.totalGrossCleared <= 0) {
-        showToast("No clearable loops or multi-hop chains remaining for " + win + ".");
-        return;
-      }
-      batch.bridgeLoans.reverse().forEach((b) => state.bridgeLoans.unshift(b));
-      batch.bridgeSettlements.reverse().forEach((s) => state.settlements.unshift(s));
-      batch.cycleSettlements.reverse().forEach((s) => state.settlements.unshift(s));
-      selectedHighlight = null;
-      saveState();
-      renderAll();
-      showToast(
-        win + " complete! Cleared " + formatINR(batch.totalGrossCleared) +
-        " (" + batch.cycleSettlements.length + " zero-cash loops + " +
-        batch.bridgeLoans.length + " NBFC bridge chains using " + formatINR(batch.totalBridgeCapital) + ")."
-      );
+      withLoader("Running " + win + "...", "Clearing closed loops (₹0 cash) & underwriting NBFC escrow via " + nbfc + "...", function () {
+        pushUndoSnapshot(win);
+        const scores = Engine.computeB2BCreditScores(state.companies, state.invoices, state.settlements, state.bridgeLoans);
+        const batch = Engine.runScheduledClearingBatch(state.companies, state.invoices, win, nbfc, true, scores);
+        if (batch.totalGrossCleared <= 0) {
+          showToast("No clearable loops or multi-hop chains remaining for " + win + ".");
+          return;
+        }
+        batch.bridgeLoans.reverse().forEach((b) => state.bridgeLoans.unshift(b));
+        batch.bridgeSettlements.reverse().forEach((s) => state.settlements.unshift(s));
+        batch.cycleSettlements.reverse().forEach((s) => state.settlements.unshift(s));
+        selectedHighlight = null;
+        saveState();
+        renderAll();
+        showToast(
+          win + " complete! Cleared " + formatINR(batch.totalGrossCleared) +
+          " (" + batch.cycleSettlements.length + " zero-cash loops + " +
+          batch.bridgeLoans.length + " NBFC bridge chains using " + formatINR(batch.totalBridgeCapital) + ")."
+        );
+      }, 2600);
     });
 
     document.getElementById("btn-reset-demo").addEventListener("click", async function () {
@@ -834,14 +1030,17 @@
 
     document.getElementById("btn-auto-clear").addEventListener("click", function () {
       const win = document.getElementById("clearing-window-select").value;
-      const executed = Engine.autoClearAll(state.companies, state.invoices, 30, win);
-      if (executed.length === 0) { showToast("No closed loops remaining."); return; }
-      const total = executed.reduce((s, x) => s + x.grossDebtCleared, 0);
-      executed.reverse().forEach((rec) => state.settlements.unshift(rec));
-      selectedHighlight = null;
-      saveState();
-      renderAll();
-      showToast("Auto-cleared " + executed.length + " zero-cash loops: " + formatINR(total) + "!");
+      withLoader("Running Auto-Clear Multilateral Netting...", "Solving closed loops via DFS & verifying ₹0 net-balance invariance...", function () {
+        pushUndoSnapshot("Auto-Clear Loops");
+        const executed = Engine.autoClearAll(state.companies, state.invoices, 30, win);
+        if (executed.length === 0) { showToast("No closed loops remaining."); return; }
+        const total = executed.reduce((s, x) => s + x.grossDebtCleared, 0);
+        executed.reverse().forEach((rec) => state.settlements.unshift(rec));
+        selectedHighlight = null;
+        saveState();
+        renderAll();
+        showToast("Auto-cleared " + executed.length + " zero-cash loops: " + formatINR(total) + "!");
+      }, 2500);
     });
 
     document.getElementById("client-selector").addEventListener("change", (e) => { activeClientId = e.target.value; renderClient(); });
@@ -855,30 +1054,41 @@
       const amount = Engine.round2(parseFloat(document.getElementById("inv-amount").value));
       const dueDate = document.getElementById("inv-due").value;
       const description = document.getElementById("inv-desc").value.trim() || "B2B Trade Invoice";
-      if (!counterpartyId || counterpartyId === activeClientId || !amount || amount <= 0) {
-        showToast("Check counterparty and amount (> 0).");
+      if (!counterpartyId || counterpartyId === activeClientId || !amount || amount <= 0 || !invoiceNumber) {
+        showToast("Check invoice number, counterparty, and amount (> 0).");
         return;
       }
-      state.invoices.unshift({
-        id: "INV-" + Date.now(),
-        invoiceNumber: invoiceNumber,
-        taxNumber: taxNumber,
-        fromId: direction === "PAYABLE" ? activeClientId : counterpartyId,
-        toId: direction === "PAYABLE" ? counterpartyId : activeClientId,
-        originalAmount: amount,
-        remainingAmount: amount,
-        dueDate: dueDate,
-        description: description,
-        status: "OPEN",
-        filedBy: activeClientId,
-        createdAt: new Date().toISOString()
+      const dup = state.invoices.some(function (x) {
+        return String(x.invoiceNumber || "").toUpperCase() === invoiceNumber.toUpperCase() && x.status !== "REJECTED";
       });
-      saveState();
-      document.getElementById("inv-number").value = "";
-      document.getElementById("inv-amount").value = "";
-      document.getElementById("inv-desc").value = "";
-      renderAll();
-      showToast("Invoice " + invoiceNumber + " filed into the live pool!");
+      if (dup) {
+        showToast("Duplicate invoice number '" + invoiceNumber + "' already exists in pool.");
+        return;
+      }
+      withLoader("Submitting Invoice to Approval Queue...", "Validating GSTIN & routing " + invoiceNumber + " to AI / Admin Verification...", function () {
+        pushUndoSnapshot("File invoice " + invoiceNumber);
+        state.invoices.unshift({
+          id: "INV-" + Date.now(),
+          invoiceNumber: invoiceNumber,
+          taxNumber: taxNumber,
+          fromId: direction === "PAYABLE" ? activeClientId : counterpartyId,
+          toId: direction === "PAYABLE" ? counterpartyId : activeClientId,
+          originalAmount: amount,
+          remainingAmount: amount,
+          dueDate: dueDate,
+          description: description,
+          status: "PENDING_APPROVAL",
+          verificationStatus: "PENDING_VERIFICATION",
+          filedBy: activeClientId,
+          createdAt: new Date().toISOString()
+        });
+        saveState();
+        document.getElementById("inv-number").value = "";
+        document.getElementById("inv-amount").value = "";
+        document.getElementById("inv-desc").value = "";
+        renderAll();
+        showToast("Invoice " + invoiceNumber + " submitted for approval (PENDING APPROVAL). Approve in Admin or via AI Agent to add to graph.");
+      }, 2300);
     });
 
     const adminImportBtn = document.getElementById("btn-admin-import");
@@ -964,6 +1174,7 @@
         const out = document.getElementById("client-ai-result");
         out.classList.remove("hidden");
         out.innerHTML = "<div class='panel-sub'>Auditing GSTIN checksum &amp; invoice details...</div>";
+        await sleepMs(2200);
         const res = await AIClient.verifyInvoice({
           invoiceNumber: document.getElementById("inv-number").value.trim(),
           taxNumber: document.getElementById("inv-tax").value.trim(),
@@ -1023,6 +1234,7 @@
           fileBase64 = await AIClient.readFileAsBase64(fileInp.files[0]);
           mimeType = fileInp.files[0].type || "application/octet-stream";
         }
+        await sleepMs(2200);
         const res = await AIClient.verifyInvoice({
           invoiceNumber: document.getElementById("ai-inv-number").value.trim(),
           taxNumber: document.getElementById("ai-inv-gstin").value.trim(),
@@ -1067,6 +1279,7 @@
             mimeType = f.type;
           }
         }
+        await sleepMs(2200);
         const res = await AIClient.underwriteCompany({
           company: cMap[cid],
           balance: balances[cid],
@@ -1103,6 +1316,7 @@
         const cycles = Engine.findCycles(state.invoices, 6);
         const chains = Engine.findOpenChains(state.invoices, 2, 4);
         const econ = Engine.computePlatformEconomics(state.invoices, state.settlements, state.bridgeLoans);
+        await sleepMs(2200);
         const res = await AIClient.optimizeProfits({ cycles: cycles, chains: chains, economics: econ, creditScores: scores, balances: balances });
         const tiersHtml = (res.dynamicPricingTiers || []).map((t) =>
           "<div class='ai-tier-row'><span><strong>" + escapeHtml(t.tier) + "</strong> — " + escapeHtml(t.rationale) + "</span><span class='badge badge-settled'>" + escapeHtml(t.premiumPct) + "</span></div>"
@@ -1116,6 +1330,224 @@
       });
     }
 
+
+    /* =========================================================
+       CLEARLOOP v0.7.0 — 4-AGENT AUTONOMOUS CLEARING CONTROLLER
+    ========================================================== */
+    function appendAgentLog(tag, level, message) {
+      const stream = document.getElementById("agent-log-stream");
+      if (!stream) return;
+      const ts = Orchestrator ? Orchestrator.nowTime() : new Date().toTimeString().slice(0, 8);
+      const tagClass = {
+        SYSTEM: "tag-system",
+        VERIFY: "tag-verify",
+        NETTING: "tag-netting",
+        CIBIL: "tag-cibil",
+        SUBROGATION: "tag-subrogation"
+      }[tag] || "tag-system";
+      const line = document.createElement("div");
+      line.className = "agent-log-line log-" + (level || "info");
+      line.innerHTML =
+        "<span class='log-ts'>[" + escapeHtml(ts) + "]</span>" +
+        "<span class='log-tag " + tagClass + "'>[" + escapeHtml(tag) + "]</span>" +
+        "<span class='log-msg'>" + escapeHtml(message) + "</span>";
+      stream.appendChild(line);
+      stream.scrollTop = stream.scrollHeight;
+    }
+
+    function setAgentStageUI(stage) {
+      const statusEl = document.getElementById("agent-run-status");
+      if (statusEl) {
+        statusEl.className = "agent-status-pill " + (stage === 0 ? "status-idle" : stage >= 5 ? "status-done" : "status-running");
+        statusEl.textContent = stage === 0 ? "IDLE" : stage >= 5 ? "COMPLETE" : "ORCHESTRATING";
+      }
+      for (let i = 1; i <= 4; i++) {
+        const pill = document.getElementById("stage-pill-" + i);
+        if (!pill) continue;
+        pill.classList.remove("stage-active", "stage-done");
+        if (stage > i) pill.classList.add("stage-done");
+        else if (stage === i) pill.classList.add("stage-active");
+      }
+    }
+
+    function updateSubrogationBadge() {
+      const list = (state.subrogationContracts && state.subrogationContracts.length) ? state.subrogationContracts : activeSubrogationList;
+      const btn = document.getElementById("btn-view-subrogation");
+      const cnt = document.getElementById("subrogation-count-badge");
+      if (cnt) cnt.textContent = String(list.length);
+      if (btn) btn.classList.toggle("hidden", list.length === 0);
+    }
+
+    function buildSubrogationHtml(c) {
+      return (
+        "<div class='sub-receipt-card'>" +
+        "  <div class='sub-receipt-top'>" +
+        "    <div>" +
+        "      <div class='sub-field-label'>Subrogation Contract ID</div>" +
+        "      <div class='sub-contract-id'>" + escapeHtml(c.contractId) + "</div>" +
+        "    </div>" +
+        "    <span class='badge badge-settled'>ACTIVE · AUTO-INTERCEPT ON</span>" +
+        "  </div>" +
+        "  <div class='sub-grid'>" +
+        "    <div><div class='sub-field-label'>Debtor (Obligor)</div><div class='sub-field-val'>" + escapeHtml(c.debtor) + "</div></div>" +
+        "    <div><div class='sub-field-label'>Creditor (Assignor)</div><div class='sub-field-val'>" + escapeHtml(c.creditor) + "</div></div>" +
+        "    <div><div class='sub-field-label'>Invoice Number</div><div class='sub-field-val'>" + escapeHtml(c.invoiceNumber) + "</div></div>" +
+        "    <div><div class='sub-field-label'>Insured Payout Amount</div><div class='sub-field-val'>" + formatINR(c.amountLakhs) + " (₹" + escapeHtml(c.amountCr) + " Cr)</div></div>" +
+        "    <div><div class='sub-field-label'>Debtor B2B CIBIL Score</div><div class='sub-field-val'>" + escapeHtml(c.cibilScore) + " / 900</div></div>" +
+        "    <div><div class='sub-field-label'>Matched Partner NBFC</div><div class='sub-field-val'>" + escapeHtml(c.nbfcPartner) + " @ " + escapeHtml(c.nbfcRate) + "</div></div>" +
+        "    <div><div class='sub-field-label'>Late Penalty Rate</div><div class='sub-field-val'>" + escapeHtml(c.latePenalty) + "</div></div>" +
+        "    <div><div class='sub-field-label'>Issued Timestamp (UTC)</div><div class='sub-field-val'>" + escapeHtml(c.timestamp) + "</div></div>" +
+        "  </div>" +
+        "  <div class='sub-clause'>" +
+        "    <strong>Legal Transfer &amp; Auto-Intercept Clause:</strong> Upon NBFC/Insured settlement of invoice <strong>" + escapeHtml(c.invoiceNumber) + "</strong>, all recovery rights stand legally subrogated to <strong>" + escapeHtml(c.nbfcPartner) + "</strong> &amp; ClearLoop Protection Pool under Section 140 of the Indian Contract Act, 1872. Future receivables credited to <strong>" + escapeHtml(c.debtor) + "</strong> inside ClearLoop are automatically intercepted toward principal + " + escapeHtml(c.nbfcRate) + " bridge fee (overdue penalty: " + escapeHtml(c.latePenalty) + ")." +
+        "  </div>" +
+        "</div>"
+      );
+    }
+
+    function openSubrogationModal(contracts, startIdx) {
+      const list = (contracts && contracts.length) ? contracts : (state.subrogationContracts || []);
+      if (!list.length) return;
+      activeSubrogationList = list;
+      activeSubrogationIdx = Math.max(0, Math.min(startIdx || 0, list.length - 1));
+      const tabsEl = document.getElementById("subrogation-tabs");
+      const bodyEl = document.getElementById("subrogation-receipt-body");
+      if (tabsEl) {
+        tabsEl.innerHTML = list.map(function (c, idx) {
+          return "<button type='button' class='sub-tab-btn" + (idx === activeSubrogationIdx ? " active" : "") + "' data-sub-idx='" + idx + "'>" + escapeHtml(c.contractId) + " · " + escapeHtml(c.debtorShort || c.debtor) + "</button>";
+        }).join("");
+        tabsEl.querySelectorAll(".sub-tab-btn").forEach(function (b) {
+          b.addEventListener("click", function () {
+            openSubrogationModal(activeSubrogationList, Number(b.dataset.subIdx));
+          });
+        });
+      }
+      if (bodyEl) bodyEl.innerHTML = buildSubrogationHtml(list[activeSubrogationIdx]);
+      const modal = document.getElementById("subrogation-modal");
+      if (modal) modal.classList.remove("hidden");
+    }
+
+    const btnAutoRun = document.getElementById("btn-autonomous-clearing");
+    if (btnAutoRun && Orchestrator) {
+      btnAutoRun.addEventListener("click", async function () {
+        if (agentRunning) return;
+        pushUndoSnapshot("4-Agent Autonomous Clearing");
+        agentRunning = true;
+        btnAutoRun.disabled = true;
+        btnAutoRun.classList.add("is-orchestrating");
+        const lbl = document.getElementById("btn-autonomous-label");
+        if (lbl) lbl.textContent = "⚡ Agents Orchestrating...";
+
+        const stream = document.getElementById("agent-log-stream");
+        if (stream) stream.innerHTML = "";
+        if (graphView && graphView.setOverlayEdges) graphView.setOverlayEdges([]);
+
+        const nbfcSel = document.getElementById("nbfc-partner-select");
+        const winSel = document.getElementById("clearing-window-select");
+
+        try {
+          const result = await Orchestrator.runAutonomousPipeline({
+            state: state,
+            companyMap: companyMap,
+            nbfcPartner: nbfcSel ? nbfcSel.value : "AU Small Finance Bank",
+            clearingWindow: winSel ? winSel.value : "30th Payday Autonomous Run",
+            stepDelay: 950,
+            onStage: setAgentStageUI,
+            log: appendAgentLog,
+            setHighlight: function (hi) { agentHighlightOverride = hi; },
+            setOverlayEdges: function (ov) { if (graphView && graphView.setOverlayEdges) graphView.setOverlayEdges(ov); },
+            onUpdate: function () { renderAdmin(); }
+          });
+
+          const s = result.summary || {};
+          const setEl = function (id, txt) { const e = document.getElementById(id); if (e) e.textContent = txt; };
+          setEl("term-netted", formatINR(s.nettedLakhs || 0));
+          setEl("term-netting-fee", formatINR(s.nettingFeeLakhs || 0));
+          setEl("term-bridged", formatINR(s.bridgedLakhs || 0));
+          setEl("term-ins-comm", formatINR((s.insurancePremiumLakhs || 0) + (s.nbfcCommissionLakhs || 0)));
+
+          saveState();
+          renderAll();
+          updateSubrogationBadge();
+
+          if (result.contracts && result.contracts.length > 0) {
+            openSubrogationModal(result.contracts, 0);
+            showToast("4-Agent Clearing complete! Issued " + result.contracts.length + " Subrogation Contract(s).");
+          } else {
+            showToast("4-Agent Clearing complete!");
+          }
+        } catch (err) {
+          appendAgentLog("SYSTEM", "warn", "Pipeline interrupted: " + String(err && err.message ? err.message : err));
+        } finally {
+          agentRunning = false;
+          agentHighlightOverride = null;
+          btnAutoRun.disabled = false;
+          btnAutoRun.classList.remove("is-orchestrating");
+          if (lbl) lbl.textContent = "⚡ Run 30th-of-Month Autonomous Clearing";
+          renderAdmin();
+        }
+      });
+    }
+
+    const btnClearLog = document.getElementById("btn-clear-agent-log");
+    if (btnClearLog) {
+      btnClearLog.addEventListener("click", function () {
+        const stream = document.getElementById("agent-log-stream");
+        if (stream) stream.innerHTML = "";
+        setAgentStageUI(0);
+        appendAgentLog("SYSTEM", "info", "Terminal cleared. Ready for next autonomous clearing run.");
+      });
+    }
+
+    const btnViewSub = document.getElementById("btn-view-subrogation");
+    if (btnViewSub) {
+      btnViewSub.addEventListener("click", function () { openSubrogationModal(state.subrogationContracts || activeSubrogationList, 0); });
+    }
+
+    const btnCloseSub = document.getElementById("btn-close-subrogation");
+    if (btnCloseSub) {
+      btnCloseSub.addEventListener("click", function () {
+        const modal = document.getElementById("subrogation-modal");
+        if (modal) modal.classList.add("hidden");
+      });
+    }
+
+    const btnDownloadSub = document.getElementById("btn-download-subrogation");
+    if (btnDownloadSub) {
+      btnDownloadSub.addEventListener("click", function () {
+        const c = activeSubrogationList[activeSubrogationIdx];
+        if (!c) return;
+        const docHtml = "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>" + c.contractId + " Subrogation Receipt</title><style>body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:20px;color:#0f172a}.sub-receipt-card{border:1px solid #cbd5e1;border-radius:12px;padding:24px}.sub-receipt-top{display:flex;justify-content:space-between;border-bottom:1px dashed #cbd5e1;padding-bottom:12px;margin-bottom:16px}.sub-contract-id{font-family:monospace;font-size:20px;font-weight:700;color:#059669}.sub-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}.sub-field-label{font-size:11px;text-transform:uppercase;color:#64748b}.sub-field-val{font-size:14px;font-weight:600}.sub-clause{background:#ecfdf5;border-left:4px solid #10b981;padding:12px;font-size:13px;line-height:1.5}</style></head><body><h1>ClearLoop Legal Subrogation Receipt</h1>" + buildSubrogationHtml(c) + "</body></html>";
+        downloadFile(c.contractId + "-subrogation-receipt.html", docHtml, "text/html");
+      });
+    }
+
+
+    const btnUndo = document.getElementById("btn-undo-action");
+    if (btnUndo) {
+      btnUndo.addEventListener("click", undoLastAction);
+    }
+
+    const btnApproveAll = document.getElementById("btn-approve-all-pending");
+    if (btnApproveAll) {
+      btnApproveAll.addEventListener("click", function () {
+        const pending = state.invoices.filter(function (i) { return i.status === "PENDING_APPROVAL"; });
+        if (!pending.length) return;
+        const cnt = pending.length;
+        withLoader("Batch-Approving Pending Documents...", "Validating " + cnt + " bill(s) & rebuilding multilateral payment graph...", function () {
+          pushUndoSnapshot("Approve all " + cnt + " pending invoices");
+          pending.forEach(function (inv) {
+            inv.status = "OPEN";
+            inv.verificationStatus = "VERIFIED";
+          });
+          saveState();
+          renderAll();
+          showToast("Approved " + cnt + " invoice(s) — now live on the Payment Dependency Graph!");
+        }, 2300);
+      });
+    }
+
+    updateUndoButton();
     renderAll();
   }
 

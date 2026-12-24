@@ -25,6 +25,7 @@
     this.balances = {};
     this.creditScores = {};
     this.highlightedPath = null; // { nodes: [], mode: "cycle" | "chain" }
+    this.overlayEdges = []; // [{ fromId, toId, amount, kind: "CLEARED_BY_NETTING"|"INSURED_PAID" }]
     this.nodePositions = {};
     this.dragNodeId = null;
     this.hoverNodeId = null;
@@ -44,6 +45,11 @@
     this.canvas.height = this.height * dpr;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this._ensurePositions(false);
+    this.render();
+  };
+
+  GraphView.prototype.setOverlayEdges = function (overlayEdges) {
+    this.overlayEdges = overlayEdges || [];
     this.render();
   };
 
@@ -134,10 +140,19 @@
     const hiFill = isChainMode ? "#78350f" : "#065f46";
     const hiBorder = isChainMode ? "#fbbf24" : "#34d399";
 
-    const edgeSet = new Set(this.edges.map((e) => e.fromId + "->" + e.toId));
-    const orderedEdges = this.edges.slice().sort((a, b) => {
-      const aHi = this._isEdgeHighlighted(a.fromId, a.toId) ? 1 : 0;
-      const bHi = this._isEdgeHighlighted(b.fromId, b.toId) ? 1 : 0;
+    const combinedEdges = this.edges.slice();
+    const activeKeys = new Set(combinedEdges.map((e) => e.fromId + "->" + e.toId));
+    (this.overlayEdges || []).forEach((ov) => {
+      const k = ov.fromId + "->" + ov.toId;
+      if (!activeKeys.has(k)) {
+        combinedEdges.push({ fromId: ov.fromId, toId: ov.toId, amount: ov.amount, overlayKind: ov.kind });
+        activeKeys.add(k);
+      }
+    });
+    const edgeSet = new Set(combinedEdges.map((e) => e.fromId + "->" + e.toId));
+    const orderedEdges = combinedEdges.slice().sort((a, b) => {
+      const aHi = (this._isEdgeHighlighted(a.fromId, a.toId) || a.overlayKind) ? 1 : 0;
+      const bHi = (this._isEdgeHighlighted(b.fromId, b.toId) || b.overlayKind) ? 1 : 0;
       return aHi - bHi;
     });
 
@@ -172,10 +187,22 @@
       ctx.moveTo(p1.x, p1.y);
       ctx.quadraticCurveTo(midX, midY, arrowTipX, arrowTipY);
 
+      const isNettedOv = edge.overlayKind === "CLEARED_BY_NETTING";
+      const isInsuredOv = edge.overlayKind === "INSURED_PAID";
       if (isHi) {
         ctx.strokeStyle = hiStroke;
         ctx.lineWidth = 3.2;
         ctx.shadowColor = hiGlow;
+        ctx.shadowBlur = 10;
+      } else if (isNettedOv) {
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 2.8;
+        ctx.shadowColor = "rgba(16, 185, 129, 0.55)";
+        ctx.shadowBlur = 10;
+      } else if (isInsuredOv) {
+        ctx.strokeStyle = "#3b82f6";
+        ctx.lineWidth = 2.8;
+        ctx.shadowColor = "rgba(59, 130, 246, 0.55)";
         ctx.shadowBlur = 10;
       } else if (hasHighlight) {
         ctx.strokeStyle = isDark ? "rgba(100, 116, 139, 0.22)" : "rgba(148, 163, 184, 0.3)";
@@ -198,20 +225,20 @@
         arrowTipY - headLen * Math.sin(angleToEnd + Math.PI / 6)
       );
       ctx.closePath();
-      ctx.fillStyle = isHi ? hiStroke : hasHighlight ? (isDark ? "rgba(100, 116, 139, 0.28)" : "rgba(148, 163, 184, 0.4)") : (isDark ? "#94a3b8" : "#64748b");
+      ctx.fillStyle = isHi ? hiStroke : isNettedOv ? "#10b981" : isInsuredOv ? "#3b82f6" : hasHighlight ? (isDark ? "rgba(100, 116, 139, 0.28)" : "rgba(148, 163, 184, 0.4)") : (isDark ? "#94a3b8" : "#64748b");
       ctx.fill();
       ctx.restore();
 
       // Defer edge amount labels so highlighted labels render ABOVE dimmed nodes (zero overlap!)
-      if (!hasHighlight || isHi) {
+      if (!hasHighlight || isHi || isNettedOv || isInsuredOv) {
         const t = 0.5;
         const labelX = (1 - t) * (1 - t) * p1.x + 2 * (1 - t) * t * midX + t * t * p2.x;
         const labelY = (1 - t) * (1 - t) * p1.y + 2 * (1 - t) * t * midY + t * t * p2.y;
         deferredLabels.push({
           x: labelX,
           y: labelY,
-          text: "₹" + edge.amount.toFixed(0) + "L",
-          isHi: isHi
+          text: isNettedOv ? "NET ₹" + edge.amount.toFixed(0) + "L" : isInsuredOv ? "NBFC ₹" + edge.amount.toFixed(0) + "L" : "₹" + edge.amount.toFixed(0) + "L",
+          isHi: isHi || isNettedOv || isInsuredOv
         });
       }
     });
