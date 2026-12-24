@@ -69,6 +69,8 @@
     }, 1500);
   }
 
+  global.ClearLoop.getLiveContext = function () { return { state: state, activeClientId: activeClientId }; };
+
   function saveState() {
     Storage.persist(state).catch(function () {});
   }

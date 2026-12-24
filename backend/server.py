@@ -1,4 +1,4 @@
-"""ClearLoop v0.8.1 — Live Local HTTP + Persistent DB + 3-Tier AI Verification Server."""
+"""ClearLoop v0.8.2 — Live Local HTTP + Persistent DB + 3-Tier AI Verification Server."""
 
 from __future__ import annotations
 
@@ -150,7 +150,7 @@ def create_server(host: str = "0.0.0.0", port: int = 8000, store: Any = None) ->
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
     srv = create_server("0.0.0.0", port)
-    print(f"ClearLoop v0.8.1 running at http://localhost:{port}")
+    print(f"ClearLoop v0.8.2 running at http://localhost:{port}")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
