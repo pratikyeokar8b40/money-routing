@@ -307,7 +307,7 @@ def call_ai_router(
 def verify_invoice_with_ai(payload: dict[str, Any]) -> dict[str, Any]:
     """Combines deterministic GSTIN checksum & duplicate checks with 3-tier AI Vision/Text audit."""
     inv_no = str(payload.get("invoiceNumber") or "").strip()
-    gstin = str(payload.get("taxNumber") or "").strip().upper()
+    gstin = str(payload.get("taxNumber") or payload.get("gstin") or payload.get("buyerGstin") or payload.get("sellerGstin") or "").strip().upper()
     amount = float(payload.get("amount") or 0)
     due_date = str(payload.get("dueDate") or "").strip()
     description = str(payload.get("description") or "").strip()

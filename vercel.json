@@ -1,7 +1,6 @@
 {
   "version": 2,
   "name": "clearloop",
-  "cleanUrls": true,
   "rewrites": [
     {
       "source": "/api/ai/:action",
@@ -20,6 +19,10 @@
       "destination": "/api/health.js"
     },
     {
+      "source": "/api/netting/preview",
+      "destination": "/api/netting.js"
+    },
+    {
       "source": "/api/netting",
       "destination": "/api/netting.js"
     },
@@ -29,6 +32,10 @@
     },
     {
       "source": "/test/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/((?!api/|css/|js/|docs/|.*\\.).*)",
       "destination": "/index.html"
     }
   ],

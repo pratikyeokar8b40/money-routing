@@ -75,13 +75,17 @@ const GROQ_MODEL = envTrim("GROQ_MODEL") || "qwen/qwen3.8-27b";
 const OPENROUTER_MODEL = envTrim("OPENROUTER_MODEL") || "nvidia/nemotron-3.5-super-vl:free";
 const DEFAULT_UA = "MoneyRouting/1.0";
 
-async function callTiers(systemPrompt, userPrompt, fileBase64, mimeType) {
+async function callTiers(systemPrompt, userPrompt, fileBase64, mimeType, fileName) {
+  const aiErrors = [];
+  const textAttach = decodeTextAttachment(fileBase64, mimeType, fileName);
+  const isBinaryAttach = Boolean(fileBase64 && !textAttach);
+  const enrichedPrompt = textAttach ? `${userPrompt}\n\n--- ATTACHED DOCUMENT (${fileName || 'dossier'}) ---\n${textAttach}` : userPrompt;
   const gKey = envTrim("GEMINI_API_KEY");
   if (gKey) {
     try {
-      const parts = [{ text: systemPrompt + "\n\n" + userPrompt }];
-      if (fileBase64 && mimeType) parts.push({ inlineData: { mimeType, data: fileBase64 } });
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(gKey)}`, {
+      const parts = [{ text: systemPrompt + "\n\n" + enrichedPrompt }];
+      if (isBinaryAttach && mimeType) parts.push({ inlineData: { mimeType, data: fileBase64 } });
+      const r = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(gKey)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -98,16 +102,16 @@ async function callTiers(systemPrompt, userPrompt, fileBase64, mimeType) {
   }
 
   const groqKey = envTrim("GROQ_API_KEY");
-  if (groqKey && !fileBase64) {
+  if (groqKey && !isBinaryAttach) {
     try {
-      const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      const r = await fetchWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${groqKey}`, "User-Agent": DEFAULT_UA },
         body: JSON.stringify({
           model: GROQ_MODEL,
           temperature: 0.2,
           response_format: { type: "json_object" },
-          messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }]
+          messages: [{ role: "system", content: systemPrompt }, { role: "user", content: enrichedPrompt }]
         })
       });
       if (r.ok) {
@@ -121,12 +125,12 @@ async function callTiers(systemPrompt, userPrompt, fileBase64, mimeType) {
   const orKey = envTrim("OPENROUTER_API_KEY");
   if (orKey) {
     try {
-      const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      const r = await fetchWithTimeout("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${orKey}`, "User-Agent": DEFAULT_UA },
         body: JSON.stringify({
           model: OPENROUTER_MODEL,
-          messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }]
+          messages: [{ role: "system", content: systemPrompt }, { role: "user", content: enrichedPrompt }]
         })
       });
       if (r.ok) {
@@ -137,14 +141,33 @@ async function callTiers(systemPrompt, userPrompt, fileBase64, mimeType) {
     } catch (_) {}
   }
 
-  return { data: null, provider: "Local Deterministic Engine" };
+  return { data: null, provider: "Local Deterministic Engine", aiErrors };
 }
 
+
+function fetchWithTimeout(url, options, timeoutMs = 7000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
+function decodeTextAttachment(fileBase64, mimeType, fileName) {
+  if (!fileBase64) return "";
+  const mt = String(mimeType || "").toLowerCase();
+  const fn = String(fileName || "").toLowerCase();
+  const isText = mt.startsWith("text/") || mt.includes("json") || mt.includes("csv") || fn.endsWith(".md") || fn.endsWith(".txt") || fn.endsWith(".csv");
+  if (!isText) return "";
+  try {
+    return Buffer.from(String(fileBase64), "base64").toString("utf-8").slice(0, 14000);
+  } catch (_) {
+    return "";
+  }
+}
 
 async function probeFetch(url, options) {
   const t0 = Date.now();
   try {
-    const r = await fetch(url, options);
+    const r = await fetchWithTimeout(url, options, 7000);
     const ms = Date.now() - t0;
     const text = await r.text();
     let json = null;
@@ -262,7 +285,7 @@ async function runCompanyIntelVercel(body) {
 
   const sys = 'You are Money Routing Corporate Credit Analyst. Return ONLY valid JSON with keys: financialSummary (2 sentences), trustScore (0-100), b2bCibilScore (300-900), tier ("A+"|"A"|"B"|"C"), positiveSignals (string[]), riskFlags (string[]).';
   const usr = `Company: ${companyName}. GSTIN Check: ${JSON.stringify(gstinCheck)}. Web Excerpts: ${JSON.stringify(sources)}.`;
-  const aiOut = await callTiers(sys, usr, body.fileBase64, body.mimeType);
+  const aiOut = await callTiers(sys, usr, body.fileBase64, body.mimeType, body.fileName);
   if (aiOut.data) {
     trust = Number(aiOut.data.trustScore || trust);
     cibil = Number(aiOut.data.b2bCibilScore || cibil);
@@ -314,6 +337,10 @@ module.exports = async (req, res) => {
     return res.status(200).json(await testApiKeysLive());
   }
 
+  if (action === "keys") {
+    return res.status(200).json({ ok: false, message: "On Vercel, API keys are managed in Project Settings -> Environment Variables (not runtime memory).", ...getAiStatus() });
+  }
+
   if (action === "company-intel") {
     return res.status(200).json(await runCompanyIntelVercel(body));
   }
@@ -326,7 +353,8 @@ module.exports = async (req, res) => {
     return res.status(200).json(validateGstin(body.gstin));
   }
 
-  const gstinCheck = body.taxNumber ? validateGstin(body.taxNumber) : null;
+  const rawGstin = body.taxNumber || body.gstin || body.buyerGstin || body.sellerGstin || "";
+  const gstinCheck = rawGstin ? validateGstin(rawGstin) : null;
   let sys = "You are Money Routing's Indian B2B FinTech AI Auditor & Credit Underwriter. Respond strictly in valid JSON.";
   if (action === "verify-invoice") {
     sys += ' Return JSON with keys: verdict ("VERIFIED"|"REVIEW"|"HIGH_RISK"), confidence (0-100), flags (string[]), summary (string).';
@@ -337,7 +365,7 @@ module.exports = async (req, res) => {
   }
 
   const usr = `Action: ${action}. Payload: ${JSON.stringify({ ...body, fileBase64: body.fileBase64 ? "[attached]" : null })}`;
-  const out = await callTiers(sys, usr, body.fileBase64, body.mimeType);
+  const out = await callTiers(sys, usr, body.fileBase64, body.mimeType, body.fileName);
   if (out.data) return res.status(200).json({ ...out.data, gstinCheck, provider: out.provider });
 
   return res.status(200).json({
