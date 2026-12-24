@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" width="960" height="320" role="img" aria-label="Approval Gate and AI Agent Verification Workflow">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="320" rx="16" fill="url(#bg3)"/>
+  <text x="36" y="40" fill="#f8fafc" font-family="Inter, system-ui, sans-serif" font-size="19" font-weight="700">Document Approval Gate, 13-Tool AI Agent &amp; 6-Checkpoint Verification Flow</text>
+  <text x="36" y="62" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="12.5">No unverified invoice ever enters the live Payment Dependency Graph until approved by AI Audit or Treasury Admin</text>
+
+  <!-- Step 1 -->
+  <rect x="28" y="96" width="160" height="148" rx="12" fill="#1e293b" stroke="#6366f1" stroke-width="1.8"/>
+  <rect x="28" y="96" width="160" height="30" rx="12" fill="#4f46e5"/>
+  <text x="108" y="116" text-anchor="middle" fill="#ffffff" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700">1. Client Upload</text>
+  <text x="42" y="148" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• Invoice Form</text>
+  <text x="42" y="168" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• Bulk CSV / JSON</text>
+  <text x="42" y="188" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• PDF → Chroma RAG</text>
+  <rect x="42" y="206" width="132" height="24" rx="6" fill="#78350f"/>
+  <text x="108" y="222" text-anchor="middle" fill="#fde68a" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="700">PENDING_APPROVAL</text>
+
+  <line x1="190" y1="170" x2="218" y2="170" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrBlue)"/>
+
+  <!-- Step 2 -->
+  <rect x="222" y="96" width="166" height="148" rx="12" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8"/>
+  <rect x="222" y="96" width="166" height="30" rx="12" fill="#d97706"/>
+  <text x="305" y="116" text-anchor="middle" fill="#ffffff" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700">2. Verification Tools</text>
+  <text x="236" y="148" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• GSTIN Luhn mod-36</text>
+  <text x="236" y="168" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• 15-Char Regex + PAN</text>
+  <text x="236" y="188" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• Duplicate Guard</text>
+  <text x="236" y="208" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• AI Audit (≥85%)</text>
+  <text x="236" y="228" fill="#fde68a" font-family="Inter, system-ui, sans-serif" font-size="10">Admin / AI Approval Gate</text>
+
+  <line x1="390" y1="170" x2="418" y2="170" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrBlue)"/>
+
+  <!-- Step 3 -->
+  <rect x="422" y="96" width="160" height="148" rx="12" fill="#1e293b" stroke="#10b981" stroke-width="1.8"/>
+  <rect x="422" y="96" width="160" height="30" rx="12" fill="#059669"/>
+  <text x="502" y="116" text-anchor="middle" fill="#ffffff" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700">3. Live Graph &amp; Netting</text>
+  <text x="436" y="148" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• Enters Canvas Graph</text>
+  <text x="436" y="168" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• DFS Closed Loops</text>
+  <text x="436" y="188" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• ₹0 Cash Settlement</text>
+  <text x="436" y="208" fill="#6ee7b7" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600">• 0.3% Netting Fee</text>
+  <text x="436" y="228" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10">Set-Off Certificate HTML</text>
+
+  <line x1="584" y1="170" x2="612" y2="170" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrBlue)"/>
+
+  <!-- Step 4 -->
+  <rect x="616" y="96" width="154" height="148" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+  <rect x="616" y="96" width="154" height="30" rx="12" fill="#0284c7"/>
+  <text x="693" y="116" text-anchor="middle" fill="#ffffff" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700">4. NBFC Bridge</text>
+  <text x="630" y="148" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• Open Chains Left</text>
+  <text x="630" y="168" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• B2B CIBIL ≥ 750</text>
+  <text x="630" y="188" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• 1.2% Bridge Rate</text>
+  <text x="630" y="208" fill="#7dd3fc" font-family="Inter, system-ui, sans-serif" font-size="11">• 1.5% Protection</text>
+  <text x="630" y="228" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10">• 0.8% NBFC Comm.</text>
+
+  <line x1="772" y1="170" x2="796" y2="170" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrBlue)"/>
+
+  <!-- Step 5 -->
+  <rect x="800" y="96" width="134" height="148" rx="12" fill="#1e293b" stroke="#a855f7" stroke-width="1.8"/>
+  <rect x="800" y="96" width="134" height="30" rx="12" fill="#7c3aed"/>
+  <text x="867" y="116" text-anchor="middle" fill="#ffffff" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700">5. Subrogation</text>
+  <text x="812" y="148" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• SUB-XXXX</text>
+  <text x="812" y="168" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• Auto-Intercept</text>
+  <text x="812" y="188" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11">• 1.75%/mo Late</text>
+  <text x="812" y="208" fill="#d8b4fe" font-family="Inter, system-ui, sans-serif" font-size="11">• 6/6 Checkpoints</text>
+  <text x="812" y="228" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10">Copilot Synced</text>
+
+  <!-- Bottom Banner -->
+  <rect x="28" y="264" width="906" height="38" rx="8" fill="#0f172a" stroke="#334155"/>
+  <text x="480" y="288" text-anchor="middle" fill="#cbd5e1" font-family="Inter, system-ui, sans-serif" font-size="11.5">
+    Every verification checkpoint updates the Sidebar Verification Card (Cleared vs. Remaining) &amp; Money Routing Client Copilot in real time.
+  </text>
+</svg>

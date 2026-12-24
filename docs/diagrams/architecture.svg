@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="960" height="460" role="img" aria-label="Money Routing System Architecture Diagram">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="indigoGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="460" rx="16" fill="url(#bgGrad)"/>
+
+  <!-- Header -->
+  <text x="36" y="42" fill="#f8fafc" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="20" font-weight="700">Money Routing — End-to-End System Architecture (v0.8.6)</text>
+  <text x="36" y="64" fill="#94a3b8" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.5">Zero-dependency Web App (Local SQLite + Vercel Serverless) + Optional LangChain / Chroma RAG Agent Console</text>
+
+  <!-- Column 1: Frontend -->
+  <rect x="32" y="92" width="248" height="332" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <rect x="32" y="92" width="248" height="36" rx="12" fill="url(#indigoGrad)"/>
+  <text x="50" y="115" fill="#ffffff" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700">1. Client &amp; Admin Web UI</text>
+
+  <rect x="46" y="142" width="220" height="54" rx="8" fill="#0f172a" stroke="#475569"/>
+  <text x="58" y="164" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600">Admin Clearinghouse &amp; Graph</text>
+  <text x="58" y="182" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10.5">HTML5 Canvas · Approval Queue · Undo</text>
+
+  <rect x="46" y="208" width="220" height="54" rx="8" fill="#0f172a" stroke="#475569"/>
+  <text x="58" y="230" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600">Client Portal &amp; Verification</text>
+  <text x="58" y="248" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10.5">GST Invoice Form · CSV/JSON · 6 Checkpoints</text>
+
+  <rect x="46" y="274" width="220" height="54" rx="8" fill="#0f172a" stroke="#475569"/>
+  <text x="58" y="296" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600">Money Routing Copilot</text>
+  <text x="58" y="314" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10.5">Client-Aware Widget · Live Ledger Queries</text>
+
+  <rect x="46" y="340" width="220" height="68" rx="8" fill="#0f172a" stroke="#34d399" stroke-dasharray="4 3"/>
+  <text x="58" y="362" fill="#34d399" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700">Zero-Build Classic JS Modules</text>
+  <text x="58" y="380" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10.5">app.js · netting-engine.js · graph.js</text>
+  <text x="58" y="395" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10.5">copilot.js · ai-client.js · storage.js</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="282" y1="210" x2="328" y2="210" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="285" y="198" fill="#cbd5e1" font-family="Inter, system-ui, sans-serif" font-size="10">REST /api/*</text>
+
+  <!-- Column 2: API + Core Math & AI Engine -->
+  <rect x="332" y="92" width="292" height="332" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <rect x="332" y="92" width="292" height="36" rx="12" fill="url(#emeraldGrad)"/>
+  <text x="350" y="115" fill="#ffffff" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700">2. Dual Runtime &amp; Core Engines</text>
+
+  <rect x="346" y="142" width="264" height="58" rx="8" fill="#0f172a" stroke="#475569"/>
+  <text x="358" y="164" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600">Dual API Gateway (Local + Cloud)</text>
+  <text x="358" y="183" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10.5">Local: Python 3 stdlib (run.py, backend/server.py)</text>
+  <text x="358" y="196" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10.5">Cloud: Vercel Node Serverless (api/*.js)</text>
+
+  <rect x="346" y="212" width="264" height="86" rx="8" fill="#0f172a" stroke="#10b981"/>
+  <text x="358" y="234" fill="#34d399" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700">Deterministic Math &amp; Verification</text>
+  <text x="358" y="253" fill="#cbd5e1" font-family="Inter, system-ui, sans-serif" font-size="10.5">• DFS Closed-Loop Solver (₹0 Cash Netting)</text>
+  <text x="358" y="269" fill="#cbd5e1" font-family="Inter, system-ui, sans-serif" font-size="10.5">• Indian GSTIN Regex + Luhn mod-36 Checksum</text>
+  <text x="358" y="285" fill="#cbd5e1" font-family="Inter, system-ui, sans-serif" font-size="10.5">• B2B CIBIL (300–900) &amp; NBFC Bridge Math</text>
+
+  <rect x="346" y="310" width="264" height="98" rx="8" fill="#0f172a" stroke="#818cf8"/>
+  <text x="358" y="332" fill="#a5b4fc" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700">3-Tier AI Failover Router</text>
+  <text x="358" y="351" fill="#cbd5e1" font-family="Inter, system-ui, sans-serif" font-size="10.5">Tier 1: Google Gemini (Vision OCR + Text)</text>
+  <text x="358" y="367" fill="#cbd5e1" font-family="Inter, system-ui, sans-serif" font-size="10.5">Tier 2: Groq (Ultra-Fast Text Inference)</text>
+  <text x="358" y="383" fill="#cbd5e1" font-family="Inter, system-ui, sans-serif" font-size="10.5">Tier 3: OpenRouter → Offline Deterministic</text>
+  <text x="358" y="399" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10">Secrets strictly in .env.local / Vercel Env</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="626" y1="185" x2="672" y2="185" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="626" y1="335" x2="672" y2="335" stroke="#34d399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+
+  <!-- Column 3: Storage & Agent Kit -->
+  <rect x="676" y="92" width="252" height="156" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <rect x="676" y="92" width="252" height="34" rx="12" fill="#0284c7"/>
+  <text x="694" y="114" fill="#ffffff" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700">3. Persistent Ledger Layer</text>
+  <text x="694" y="150" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="600">Local SQLite (Default)</text>
+  <text x="694" y="167" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10.5">data/clearloop.db · ACID transactions</text>
+  <text x="694" y="197" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="600">Cloud Supabase (PostgreSQL)</text>
+  <text x="694" y="214" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10.5">supabase/schema.sql · Live Vercel sync</text>
+  <text x="694" y="233" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10.5">Browser localStorage fallback</text>
+
+  <rect x="676" y="264" width="252" height="160" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <rect x="676" y="264" width="252" height="34" rx="12" fill="#7c3aed"/>
+  <text x="694" y="286" fill="#ffffff" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700">4. LangChain + RAG Agent Kit</text>
+  <text x="694" y="320" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="600">shared_tools.py (13 @tool APIs)</text>
+  <text x="694" y="336" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10.5">Wraps all backend math &amp; GSTIN checks</text>
+  <text x="694" y="362" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="600">rag.py (Chroma + MiniLM-L6-v2)</text>
+  <text x="694" y="378" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="10.5">PDF Invoice, Challan &amp; Balance Sheet RAG</text>
+  <text x="694" y="404" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="600">agent.py + llm.py (Gradio UI)</text>
+</svg>
