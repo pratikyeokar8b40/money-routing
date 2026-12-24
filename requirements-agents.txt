@@ -1,5 +1,11 @@
-# Optional dependencies ONLY if running the LangChain + Chroma RAG + Gradio console (`python agent.py`).
-# The main Money Routing web app (`python run.py`) requires ZERO pip dependencies.
+# Money Routing v0.8.8 — Optional AI Agent, DuckDuckGo & Chroma RAG Dependencies
+# NOTE: The core web app (`python run.py`) runs with ZERO pip dependencies.
+# Install these inside your Python 3.1x virtual environment (.venv) to enable:
+#   - Live DuckDuckGo company intelligence search (`ddgs`)
+#   - Persistent Chroma Vector DB + Local HuggingFace / Gemini API embeddings
+#   - LangChain Agent Orchestrator (`agent.py`) & Local Ollama (`qwen3:0.6b`) fallback
+
+ddgs>=7.0.0
 langchain>=0.3.0
 langchain-core>=0.3.0
 langchain-community>=0.3.0
@@ -7,6 +13,8 @@ langchain-chroma>=0.1.4
 langchain-huggingface>=0.1.0
 langchain-text-splitters>=0.3.0
 langchain-ollama>=0.2.0
+langchain-google-genai>=2.0.0
+langchain-groq>=0.2.0
 langchain-openai>=0.2.0
 sentence-transformers>=3.0.0
 pypdf>=4.0.0

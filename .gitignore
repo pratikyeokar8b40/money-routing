@@ -1,40 +1,33 @@
-# Environment & Secrets
+# Environment secrets (NEVER commit API keys or database credentials)
 .env
 .env.local
 .env.*.local
-js/config.local.js
 
-# Local SQLite Database
-data/*.db
-data/*.db-journal
-data/*.db-wal
-data/*.db-shm
-*.sqlite
-*.sqlite3
-
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
+# Python virtual environments
 .venv/
 venv/
 env/
+ENV/
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
 .pytest_cache/
 
-# Node & Vercel
-node_modules/
-.vercel/
-.next/
-dist/
-build/
-*.log
+# Local databases, Chroma vector store & uploaded PDFs
+data/
+*.db
+*.sqlite
+*.sqlite3
+vector_db/
+uploads/
 
-# OS & Editor
+# OS & Editor files
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
-*.swp
-
-# Synced Zip Archives
-*.zip.done
+node_modules/
+.vercel/

@@ -1,4 +1,4 @@
-// Money Routing v0.8.7 — Vercel Serverless Health Check
+// Money Routing v0.8.8 — Vercel Serverless Health Check
 function envTrim(name) {
   return String(process.env[name] || "").trim();
 }
@@ -14,7 +14,7 @@ module.exports = function handler(req, res) {
   res.status(200).json({
     status: "ok",
     service: "Money Routing",
-    version: "0.8.7",
+    version: "0.8.8",
     runtime: "vercel-serverless",
     supabaseConfigured: hasSupaUrl && hasSupaKey,
     ai: {

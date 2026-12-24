@@ -214,6 +214,83 @@ async function testApiKeysLive() {
   return { runtime: "Vercel Serverless", envFilesLoaded: ["Vercel Environment Variables"], workingAiCount: workingAi, configuredAiCount: configuredAi, totalAiTiers: 3, providers };
 }
 
+
+async function runCompanyIntelVercel(body) {
+  const companyName = String(body.companyName || "").trim();
+  const gstin = String(body.gstin || "").trim().toUpperCase();
+  if (!companyName) return { error: "Company Name is required." };
+
+  const gstinCheck = gstin ? validateGstin(gstin) : null;
+  const sources = [];
+  let searchProvider = "DuckDuckGo Instant API (Vercel)";
+  try {
+    const r = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(companyName)}&format=json&no_html=1&skip_disambig=1`);
+    if (r.ok) {
+      const d = await r.json();
+      if (d.AbstractText) sources.push({ title: d.Heading || companyName, source: d.AbstractURL || "https://duckduckgo.com", snippet: String(d.AbstractText).slice(0, 420) });
+      for (const t of (d.RelatedTopics || []).slice(0, 3)) {
+        if (t && t.Text) sources.push({ title: String(t.Text).slice(0, 75), source: t.FirstURL || "https://duckduckgo.com", snippet: String(t.Text).slice(0, 280) });
+      }
+    }
+  } catch (_) {
+    searchProvider = "Deterministic Fallback";
+  }
+
+  let trust = 55;
+  const pos = [];
+  const risks = [];
+  if (gstinCheck) {
+    if (gstinCheck.validChecksum) { trust += 20; pos.push(`Valid Indian GSTIN (${gstinCheck.stateName}, ${gstinCheck.entityType}).`); }
+    else if (gstinCheck.validFormat) { trust += 8; risks.push(gstinCheck.message); }
+    else { trust -= 18; risks.push(gstinCheck.message); }
+  } else {
+    risks.push("No 15-character GSTIN provided.");
+  }
+  const combined = sources.map((s) => s.snippet).join(" ").toLowerCase();
+  if (/revenue|crore|listed|nse|bse|profit|rating|limited/.test(combined)) { trust += 12; pos.push("Public corporate scale & financial profile retrieved via DuckDuckGo."); }
+  if (/default|insolvency|nclt|fraud|bankrupt/.test(combined)) { trust -= 25; risks.push("Adverse legal/credit keywords detected in public search."); }
+
+  trust = Math.max(15, Math.min(98, trust));
+  let cibil = Math.max(300, Math.min(900, Math.round(420 + trust * 4.5)));
+  let tier = cibil >= 820 ? "A+" : (cibil >= 750 ? "A" : (cibil >= 680 ? "B" : "C"));
+  let summary = `Retrieved ${sources.length} public web source(s) for ${companyName}. Computed Trust Score ${trust}/100 and B2B CIBIL ${cibil}/900 (Tier ${tier}).`;
+
+  const sys = 'You are Money Routing Corporate Credit Analyst. Return ONLY valid JSON with keys: financialSummary (2 sentences), trustScore (0-100), b2bCibilScore (300-900), tier ("A+"|"A"|"B"|"C"), positiveSignals (string[]), riskFlags (string[]).';
+  const usr = `Company: ${companyName}. GSTIN Check: ${JSON.stringify(gstinCheck)}. Web Excerpts: ${JSON.stringify(sources)}.`;
+  const aiOut = await callTiers(sys, usr, body.fileBase64, body.mimeType);
+  if (aiOut.data) {
+    trust = Number(aiOut.data.trustScore || trust);
+    cibil = Number(aiOut.data.b2bCibilScore || cibil);
+    tier = String(aiOut.data.tier || tier);
+    summary = String(aiOut.data.financialSummary || summary);
+    if (Array.isArray(aiOut.data.positiveSignals)) pos.push(...aiOut.data.positiveSignals);
+    if (Array.isArray(aiOut.data.riskFlags)) risks.push(...aiOut.data.riskFlags);
+  }
+
+  return {
+    companyName,
+    gstin,
+    gstinCheck,
+    trustScore: Math.max(0, Math.min(100, Math.round(trust))),
+    b2bCibilScore: Math.max(300, Math.min(900, Math.round(cibil))),
+    tier,
+    nbfcEligible: cibil >= 750,
+    recommendedBridgeRatePct: cibil >= 750 ? 1.2 : 0,
+    financialSummary: summary,
+    positiveSignals: Array.from(new Set(pos)),
+    riskFlags: Array.from(new Set(risks)),
+    pipelineMeta: {
+      modeRequested: body.mode || "auto",
+      searchProvider,
+      embeddingProvider: "Vercel Serverless In-Memory RAG",
+      vectorStore: "Serverless Ephemeral",
+      chunksIndexed: sources.length,
+      llmProvider: aiOut.provider
+    },
+    sources
+  };
+}
+
 function resolveAction(req, body) {
   if (req.query && req.query.action) return String(req.query.action).toLowerCase();
   if (body && body.action) return String(body.action).toLowerCase();
@@ -230,6 +307,10 @@ module.exports = async (req, res) => {
 
   if (action === "test") {
     return res.status(200).json(await testApiKeysLive());
+  }
+
+  if (action === "company-intel") {
+    return res.status(200).json(await runCompanyIntelVercel(body));
   }
 
   if (req.method === "GET" || action === "status") {

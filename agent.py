@@ -1,7 +1,7 @@
 """
-Money Routing v0.8.7 — Multi-Agent Orchestrator & Gradio App (`agent.py`)
+Money Routing v0.8.8 — Multi-Agent Orchestrator & Gradio App (`agent.py`)
 =====================================================================
-Merged directly into the Money Routing main codebase (`clearloop-v0.8.7/`).
+Merged directly into the Money Routing main codebase (`clearloop-v0.8.8/`).
 Uses every deterministic math, regex, GSTIN checksum, duplicate check,
 multilateral netting, and underwriting tool from `shared_tools.py`
 (which wraps `backend/ai_engine.py` & `backend/netting_service.py`
@@ -149,8 +149,8 @@ def deploy_agent() -> None:
     """Launches the Money Routing AI Agent & RAG Gradio interface."""
     import gradio as gr
 
-    with gr.Blocks(title="Money Routing v0.8.7 — AI Agent & Document Verification Console") as iface:
-        gr.Markdown("## Money Routing v0.8.7 — Multi-Agent Clearinghouse & Verification Console")
+    with gr.Blocks(title="Money Routing v0.8.8 — AI Agent & Document Verification Console") as iface:
+        gr.Markdown("## Money Routing v0.8.8 — Multi-Agent Clearinghouse & Verification Console")
         gr.Markdown(
             "All 13 deterministic math, regex, GSTIN checksum, netting, and underwriting tools "
             "from `backend/` are wired into `shared_tools.py`. Set `API_KEY` in `llm.py` (or `.env.local`)."

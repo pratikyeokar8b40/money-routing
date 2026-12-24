@@ -1,15 +1,28 @@
 """
-Money Routing — LLM & API Key Configuration (`llm.py`)
-==================================================
-Paste the API key you get from your provider site into `API_KEY` below
-(or set `CLEARLOOP_API_KEY` / `GEMINI_API_KEY` in `.env.local`).
+Money Routing v0.8.8 — Dual-Mode LLM & Embedding Factory (`llm.py`)
+===================================================================
+Priority order (API Keys First, Local Ollama / HuggingFace Fallback):
+  LLM:
+    1. Google Gemini (`GEMINI_API_KEY`) via `langchain_google_genai`
+    2. Groq LPU (`GROQ_API_KEY`) via `langchain_groq`
+    3. OpenRouter (`OPENROUTER_API_KEY`) via `langchain_openai`
+    4. Local Ollama (`qwen3:0.6b` or `OLLAMA_MODEL`) via `langchain_ollama`
 
-Every Agent and Tool in `agent.py` and `shared_tools.py` accepts `model=API_KEY`
-(or `run_llm` once your provider SDK is configured).
+  Embeddings:
+    1. Google Gemini API Embeddings (`models/text-embedding-004`, 768-dim) when `GEMINI_API_KEY` is set
+    2. Local HuggingFace (`sentence-transformers/all-MiniLM-L6-v2`, 384-dim, offline)
+
+Override via `.env.local`:
+  LLM_MODE=auto | api | local
+  EMBEDDING_MODE=auto | api | local
+  OLLAMA_MODEL=qwen3:0.6b
 """
+
+from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 
 def _load_env_local() -> None:
@@ -30,31 +43,104 @@ def _load_env_local() -> None:
 
 _load_env_local()
 
-# ==============================================================================
-# PASTE YOUR PROVIDER API KEY HERE (OR IN .env.local AS CLEARLOOP_API_KEY)
-# ==============================================================================
-API_KEY = os.getenv("CLEARLOOP_API_KEY") or os.getenv("GEMINI_API_KEY") or "INSERT_YOUR_API_KEY_HERE"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
 
-# Per-agent API key slots (default to API_KEY; replace individually if needed)
-VERIFICATION_API_KEY = os.getenv("VERIFICATION_API_KEY") or API_KEY
-NETTING_API_KEY = os.getenv("NETTING_API_KEY") or API_KEY
-UNDERWRITING_API_KEY = os.getenv("UNDERWRITING_API_KEY") or API_KEY
-SUBROGATION_API_KEY = os.getenv("SUBROGATION_API_KEY") or API_KEY
-COPILOT_API_KEY = os.getenv("COPILOT_API_KEY") or API_KEY
+API_KEY = (
+    os.getenv("CLEARLOOP_API_KEY", "").strip()
+    or GEMINI_API_KEY
+    or GROQ_API_KEY
+    or OPENROUTER_API_KEY
+    or "INSERT_YOUR_API_KEY_HERE"
+)
 
-# Optional: LangChain LLM instance (uncomment the provider you use with API_KEY)
-try:
-    # Option A: OpenAI-compatible / Gemini / Groq / OpenRouter via langchain_openai
-    # from langchain_openai import ChatOpenAI
-    # run_llm = ChatOpenAI(model=API_KEY, api_key=API_KEY, temperature=0.2)
+VERIFICATION_API_KEY = os.getenv("VERIFICATION_API_KEY", "").strip() or API_KEY
+NETTING_API_KEY = os.getenv("NETTING_API_KEY", "").strip() or API_KEY
+UNDERWRITING_API_KEY = os.getenv("UNDERWRITING_API_KEY", "").strip() or API_KEY
+SUBROGATION_API_KEY = os.getenv("SUBROGATION_API_KEY", "").strip() or API_KEY
+COPILOT_API_KEY = os.getenv("COPILOT_API_KEY", "").strip() or API_KEY
 
-    # Option B: Local Ollama fallback (same pattern as your workshop session)
-    from langchain_ollama import ChatOllama
+DEFAULT_LLM_MODE = os.getenv("LLM_MODE", "auto").strip().lower()
+DEFAULT_EMBEDDING_MODE = os.getenv("EMBEDDING_MODE", "auto").strip().lower()
+DEFAULT_OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:0.6b").strip()
 
-    run_llm = ChatOllama(
-        model=API_KEY,  # Replace with local model name (e.g. "qwen3:0.6b") if using Ollama
-        temperature=0.2,
-    )
-except Exception:
-    # Safe fallback so the file imports cleanly even before LangChain packages are installed
-    run_llm = API_KEY
+
+def get_llm(mode: str | None = None, temperature: float = 0.2) -> tuple[Any, str]:
+    """
+    Returns `(llm_instance, provider_label)`.
+    `mode="auto"` tries API keys first (Gemini -> Groq -> OpenRouter), then Local Ollama.
+    `mode="api"` tries API keys only.
+    `mode="local"` uses Local Ollama (`ChatOllama`) directly.
+    """
+    active_mode = (mode or DEFAULT_LLM_MODE or "auto").lower()
+
+    if active_mode in ("auto", "api"):
+        if GEMINI_API_KEY:
+            try:
+                from langchain_google_genai import ChatGoogleGenerativeAI
+                return ChatGoogleGenerativeAI(model="gemini-2.0-flash", google_api_key=GEMINI_API_KEY, temperature=temperature), "API: Google Gemini (gemini-2.0-flash)"
+            except Exception:
+                pass
+        if GROQ_API_KEY:
+            try:
+                from langchain_groq import ChatGroq
+                return ChatGroq(model="llama-3.3-70b-versatile", api_key=GROQ_API_KEY, temperature=temperature), "API: Groq LPU (llama-3.3-70b-versatile)"
+            except Exception:
+                pass
+        if OPENROUTER_API_KEY:
+            try:
+                from langchain_openai import ChatOpenAI
+                return ChatOpenAI(
+                    model="google/gemini-2.0-flash-exp:free",
+                    api_key=OPENROUTER_API_KEY,
+                    base_url="https://openrouter.ai/api/v1",
+                    temperature=temperature,
+                ), "API: OpenRouter"
+            except Exception:
+                pass
+
+    if active_mode in ("auto", "local"):
+        try:
+            from langchain_ollama import ChatOllama
+            return ChatOllama(model=DEFAULT_OLLAMA_MODEL, temperature=temperature), f"Local Ollama ({DEFAULT_OLLAMA_MODEL})"
+        except Exception:
+            pass
+
+    return API_KEY, "Offline Deterministic Engine"
+
+
+def get_embeddings(mode: str | None = None) -> tuple[Any, str, str]:
+    """
+    Returns `(embeddings_instance, provider_label, collection_suffix)`.
+    Separate Chroma collection suffixes prevent 768-dim API vectors from colliding
+    with 384-dim local HuggingFace vectors.
+    """
+    active_mode = (mode or DEFAULT_EMBEDDING_MODE or "auto").lower()
+
+    if active_mode in ("auto", "api") and GEMINI_API_KEY:
+        try:
+            from langchain_google_genai import GoogleGenerativeAIEmbeddings
+            return (
+                GoogleGenerativeAIEmbeddings(model="models/text-embedding-004", google_api_key=GEMINI_API_KEY),
+                "API: Gemini Embeddings (text-embedding-004)",
+                "gemini_768",
+            )
+        except Exception:
+            pass
+
+    if active_mode in ("auto", "local"):
+        try:
+            from langchain_huggingface import HuggingFaceEmbeddings
+            return (
+                HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2"),
+                "Local HuggingFace (all-MiniLM-L6-v2)",
+                "hf_384",
+            )
+        except Exception:
+            pass
+
+    return None, "In-Memory Keyword Retriever (install langchain-chroma + sentence-transformers for vector RAG)", "memory"
+
+
+run_llm, ACTIVE_LLM_PROVIDER = get_llm()

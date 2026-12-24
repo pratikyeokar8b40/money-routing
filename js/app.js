@@ -828,6 +828,12 @@
   }
 
   function renderAiCompanySelect() {
+    const preset = document.getElementById("intel-preset-company");
+    if (preset) {
+      preset.innerHTML = "<option value=''>Auto-fill from pool...</option>" + state.companies.map((c) =>
+        "<option value='" + c.id + "'>" + escapeHtml(c.shortName) + " (" + escapeHtml(c.gstin) + ")</option>"
+      ).join("");
+    }
     const sel = document.getElementById("ai-uw-company");
     if (!sel) return;
     const prev = sel.value;
@@ -1867,6 +1873,102 @@
     }
 
     updateUndoButton();
+    const intelPreset = document.getElementById("intel-preset-company");
+    if (intelPreset) {
+      intelPreset.addEventListener("change", (e) => {
+        const c = companyMap()[e.target.value];
+        if (!c) return;
+        const nEl = document.getElementById("intel-company-name");
+        const gEl = document.getElementById("intel-gstin");
+        if (nEl) nEl.value = c.name;
+        if (gEl) gEl.value = c.gstin || "";
+      });
+    }
+
+    const intelForm = document.getElementById("ai-company-intel-form");
+    if (intelForm) {
+      intelForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const companyName = (document.getElementById("intel-company-name")?.value || "").trim();
+        const gstin = (document.getElementById("intel-gstin")?.value || "").trim().toUpperCase();
+        const mode = document.getElementById("intel-mode")?.value || "auto";
+        const fileEl = document.getElementById("intel-file");
+        const outEl = document.getElementById("ai-intel-output");
+        const btn = document.getElementById("btn-run-company-intel");
+        if (!companyName) { showToast("Enter a Company Name first."); return; }
+
+        let fileBase64 = null;
+        if (fileEl && fileEl.files && fileEl.files[0]) {
+          fileBase64 = await new Promise((resolve) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result || "").split(",")[1] || null);
+            r.onerror = () => resolve(null);
+            r.readAsDataURL(fileEl.files[0]);
+          });
+        }
+
+        if (btn) { btn.disabled = true; btn.textContent = "Searching DuckDuckGo, Indexing RAG & Scoring..."; }
+        if (outEl) { outEl.classList.remove("hidden"); outEl.innerHTML = "<div class='empty-state'>Running 5-stage pipeline: GSTIN Checksum → DuckDuckGo Search → Chroma RAG → Trust &amp; B2B CIBIL...</div>"; }
+
+        let res = null;
+        if (window.location.protocol !== "file:") {
+          try {
+            const resp = await fetch("/api/ai/company-intel", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ companyName, gstin, mode, fileBase64 })
+            });
+            if (resp.ok) res = await resp.json();
+          } catch (_) {}
+        }
+
+        if (!res || res.error) {
+          const gstOk = gstin && Engine.validateGSTIN ? Engine.validateGSTIN(gstin).valid : false;
+          const trust = gstOk ? 78 : 58;
+          const cibil = Math.round(420 + trust * 4.5);
+          res = {
+            companyName, gstin,
+            trustScore: trust, b2bCibilScore: cibil,
+            tier: cibil >= 750 ? "A" : "B", nbfcEligible: cibil >= 750,
+            recommendedBridgeRatePct: cibil >= 750 ? 1.2 : 0,
+            financialSummary: "Offline preview mode — run `python run.py` or open on Vercel for live DuckDuckGo + Chroma RAG + Gemini/Groq synthesis.",
+            positiveSignals: gstOk ? ["GSTIN format & checksum verified."] : [],
+            riskFlags: gstOk ? [] : ["Verify 15-char GSTIN or connect server for live DuckDuckGo lookup."],
+            pipelineMeta: { searchProvider: "Offline Preview", embeddingProvider: "Local Fallback", vectorStore: "Browser", chunksIndexed: 0, llmProvider: "Offline Deterministic" },
+            sources: []
+          };
+        }
+
+        const vCls = res.nbfcEligible ? "verdict-ok" : "verdict-warn";
+        const meta = res.pipelineMeta || {};
+        const posHtml = (res.positiveSignals || []).length ? "<div><strong>Positive Trust Signals:</strong><ul class='ai-list'>" + res.positiveSignals.map((x) => "<li>" + escapeHtml(x) + "</li>").join("") + "</ul></div>" : "";
+        const riskHtml = (res.riskFlags || []).length ? "<div><strong>Risk Flags:</strong><ul class='ai-list'>" + res.riskFlags.map((x) => "<li>" + escapeHtml(x) + "</li>").join("") + "</ul></div>" : "";
+        const srcHtml = (res.sources || []).length ? "<div><strong>Retrieved DuckDuckGo / RAG Sources:</strong><ul class='ai-list'>" + res.sources.slice(0, 4).map((s) => "<li><strong>" + escapeHtml(s.title || "Source") + ":</strong> " + escapeHtml(String(s.snippet || "").slice(0, 180)) + "</li>").join("") + "</ul></div>" : "";
+
+        if (outEl) {
+          outEl.innerHTML =
+            "<div class='verdict-banner " + vCls + "'>" +
+              "<span>" + escapeHtml(res.companyName) + " — " + (res.nbfcEligible ? "NBFC BRIDGE ELIGIBLE (1.2%)" : "MANUAL REVIEW (<750 CIBIL)") + "</span>" +
+              "<span>Trust: " + res.trustScore + "/100 · B2B CIBIL: " + res.b2bCibilScore + "/900 (Tier " + escapeHtml(res.tier) + ")</span>" +
+            "</div>" +
+            "<div class='ratio-grid'>" +
+              "<div class='ratio-chip'><span>Trust Score</span><strong>" + res.trustScore + " / 100</strong></div>" +
+              "<div class='ratio-chip'><span>B2B CIBIL</span><strong>" + res.b2bCibilScore + " / 900</strong></div>" +
+              "<div class='ratio-chip'><span>Risk Tier</span><strong>Tier " + escapeHtml(res.tier) + "</strong></div>" +
+              "<div class='ratio-chip'><span>RAG Chunks</span><strong>" + (meta.chunksIndexed || 0) + " indexed</strong></div>" +
+            "</div>" +
+            "<div><strong>Grounded Financial Summary:</strong> " + escapeHtml(res.financialSummary || "") + "</div>" +
+            posHtml + riskHtml + srcHtml +
+            "<div class='ai-provider-tag'>" +
+              "<span>Search: " + escapeHtml(meta.searchProvider || "DuckDuckGo") + " · RAG: " + escapeHtml(meta.embeddingProvider || "Chroma") + "</span>" +
+              "<span>LLM: " + escapeHtml(meta.llmProvider || "Deterministic") + "</span>" +
+            "</div>";
+        }
+
+        if (btn) { btn.disabled = false; btn.textContent = "Fetch DuckDuckGo Intel, Index RAG & Calculate Trust Score"; }
+      });
+    }
+
     const btnLiveTest = document.getElementById("btn-run-live-test");
     if (btnLiveTest) {
       btnLiveTest.addEventListener("click", () => { runLiveDiagnostics(); });

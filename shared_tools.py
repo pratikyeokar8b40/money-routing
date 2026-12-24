@@ -1,5 +1,5 @@
 """
-Money Routing v0.8.7 — Shared AI Agent Tools (`shared_tools.py`)
+Money Routing v0.8.8 — Shared AI Agent Tools (`shared_tools.py`)
 ============================================================
 Exposes EVERY deterministic math, regex, checksum, document-verification,
 multilateral netting, and underwriting function from `backend/ai_engine.py`
@@ -458,6 +458,26 @@ def get_clearloop_doc_data_tool(query: str, k: int = 3) -> dict[str, Any]:
         return {"model": VERIFICATION_API_KEY, "query": query, "chunks": [], "count": 0, "note": str(exc)}
 
 
+
+
+class CompanyIntelInput(BaseModel):
+    company_name: str = Field(..., description="Indian company name to research via DuckDuckGo + Chroma RAG.")
+    gstin: str = Field(default="", description="Optional 15-character Indian GSTIN.")
+    mode: str = Field(default="auto", description="Execution mode: 'auto' (API keys first -> Local fallback), 'api', or 'local'.")
+
+
+@tool("company_duckduckgo_rag_trust_tool", args_schema=CompanyIntelInput)
+def company_duckduckgo_rag_trust_tool(company_name: str, gstin: str = "", mode: str = "auto") -> dict[str, Any]:
+    """
+    When to Use:
+        Call when given a Company Name + GSTIN to fetch live DuckDuckGo financial news,
+        index it into Chroma RAG (API embeddings first, Local HF fallback), and compute
+        a grounded Trust Score (0-100) & B2B CIBIL (300-900).
+    """
+    from backend.company_intel import run_company_intel_pipeline
+    res = run_company_intel_pipeline({"companyName": company_name, "gstin": gstin, "mode": mode})
+    return {"model": UNDERWRITING_API_KEY, **res}
+
 ALL_CLEARLOOP_TOOLS = [
     compute_gstin_checksum_tool,
     validate_indian_gstin_tool,
@@ -472,4 +492,5 @@ ALL_CLEARLOOP_TOOLS = [
     generate_subrogation_contract_tool,
     get_client_verification_checkpoints_tool,
     get_clearloop_doc_data_tool,
+    company_duckduckgo_rag_trust_tool,
 ]
