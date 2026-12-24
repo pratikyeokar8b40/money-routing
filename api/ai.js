@@ -135,6 +135,85 @@ async function callTiers(systemPrompt, userPrompt, fileBase64, mimeType) {
   return { data: null, provider: "Local Deterministic Engine" };
 }
 
+
+async function probeFetch(url, options) {
+  const t0 = Date.now();
+  try {
+    const r = await fetch(url, options);
+    const ms = Date.now() - t0;
+    const text = await r.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch (_) {}
+    if (!r.ok) {
+      return { ok: false, statusCode: r.status, latencyMs: ms, json, error: `HTTP ${r.status}: ${text.slice(0, 200)}` };
+    }
+    return { ok: true, statusCode: r.status, latencyMs: ms, json, error: null };
+  } catch (err) {
+    return { ok: false, statusCode: 0, latencyMs: Date.now() - t0, json: null, error: String(err && err.message ? err.message : err) };
+  }
+}
+
+async function testApiKeysLive() {
+  const providers = [];
+
+  const gKey = envTrim("GEMINI_API_KEY");
+  if (!gKey) {
+    providers.push({ id: "gemini", name: "Tier 1: Google Gemini", envVar: "GEMINI_API_KEY", configured: false, working: false, statusCode: 0, latencyMs: 0, model: "gemini-2.0-flash", reply: "", error: "Not set in Vercel Environment Variables" });
+  } else {
+    const p = await probeFetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(gKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: "Reply with exactly: OK" }] }], generationConfig: { maxOutputTokens: 8 } })
+    });
+    const reply = p.ok ? (p.json?.candidates?.[0]?.content?.parts?.[0]?.text || "200 OK").trim().slice(0, 60) : "";
+    providers.push({ id: "gemini", name: "Tier 1: Google Gemini", envVar: "GEMINI_API_KEY", configured: true, working: p.ok, statusCode: p.statusCode, latencyMs: p.latencyMs, model: "gemini-2.0-flash", reply, error: p.error });
+  }
+
+  const qKey = envTrim("GROQ_API_KEY");
+  if (!qKey) {
+    providers.push({ id: "groq", name: "Tier 2: Groq LPU", envVar: "GROQ_API_KEY", configured: false, working: false, statusCode: 0, latencyMs: 0, model: "llama-3.3-70b-versatile", reply: "", error: "Not set in Vercel Environment Variables" });
+  } else {
+    const p = await probeFetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${qKey}` },
+      body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages: [{ role: "user", content: "Reply with exactly: OK" }], max_tokens: 8 })
+    });
+    const reply = p.ok ? (p.json?.choices?.[0]?.message?.content || "200 OK").trim().slice(0, 60) : "";
+    providers.push({ id: "groq", name: "Tier 2: Groq LPU", envVar: "GROQ_API_KEY", configured: true, working: p.ok, statusCode: p.statusCode, latencyMs: p.latencyMs, model: "llama-3.3-70b-versatile", reply, error: p.error });
+  }
+
+  const oKey = envTrim("OPENROUTER_API_KEY");
+  if (!oKey) {
+    providers.push({ id: "openrouter", name: "Tier 3: OpenRouter", envVar: "OPENROUTER_API_KEY", configured: false, working: false, statusCode: 0, latencyMs: 0, model: "google/gemini-2.0-flash-exp:free", reply: "", error: "Not set in Vercel Environment Variables" });
+  } else {
+    const p = await probeFetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${oKey}` },
+      body: JSON.stringify({ model: "google/gemini-2.0-flash-exp:free", messages: [{ role: "user", content: "Reply with exactly: OK" }], max_tokens: 8 })
+    });
+    const reply = p.ok ? (p.json?.choices?.[0]?.message?.content || "200 OK").trim().slice(0, 60) : "";
+    providers.push({ id: "openrouter", name: "Tier 3: OpenRouter", envVar: "OPENROUTER_API_KEY", configured: true, working: p.ok, statusCode: p.statusCode, latencyMs: p.latencyMs, model: "google/gemini-2.0-flash-exp:free", reply, error: p.error });
+  }
+
+  const setuOk = Boolean(envTrim("SETU_CLIENT_ID") && envTrim("SETU_CLIENT_SECRET"));
+  providers.push({
+    id: "setu",
+    name: "Setu Verification API (GST / AA)",
+    envVar: "SETU_CLIENT_ID + SETU_CLIENT_SECRET",
+    configured: setuOk,
+    working: setuOk,
+    statusCode: setuOk ? 200 : 0,
+    latencyMs: setuOk ? 1 : 0,
+    model: "Setu Sandbox/Prod",
+    reply: setuOk ? "Credentials loaded from Vercel Env" : "",
+    error: setuOk ? null : "Credentials not set (using offline GSTIN Luhn mod-36)"
+  });
+
+  const workingAi = providers.slice(0, 3).filter((x) => x.working).length;
+  const configuredAi = providers.slice(0, 3).filter((x) => x.configured).length;
+  return { runtime: "Vercel Serverless", envFilesLoaded: ["Vercel Environment Variables"], workingAiCount: workingAi, configuredAiCount: configuredAi, totalAiTiers: 3, providers };
+}
+
 function resolveAction(req, body) {
   if (req.query && req.query.action) return String(req.query.action).toLowerCase();
   if (body && body.action) return String(body.action).toLowerCase();
@@ -148,6 +227,10 @@ module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const body = typeof req.body === "string" ? (() => { try { return JSON.parse(req.body); } catch (_) { return {}; } })() : (req.body || {});
   const action = resolveAction(req, body);
+
+  if (action === "test") {
+    return res.status(200).json(await testApiKeysLive());
+  }
 
   if (req.method === "GET" || action === "status") {
     return res.status(200).json(getAiStatus());

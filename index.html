@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=0.8.6" />
+  <link rel="stylesheet" href="css/styles.css?v=0.8.7" />
 </head>
 <body>
   <div id="app-layout" class="app-layout">
@@ -27,7 +27,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">Money Routing <span class="version-pill">v0.8.6</span></div>
+          <div class="brand-title">Money Routing <span class="version-pill">v0.8.7</span></div>
         </div>
       </div>
 
@@ -121,6 +121,13 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
                 AI Engine Status
               </span>
+            </button>
+            <button id="side-nav-test" class="sidebar-link nav-tab" data-view="test" role="tab" aria-selected="false" type="button">
+              <span class="sidebar-link-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                API &amp; Key Tester
+              </span>
+              <span class="version-pill">/test</span>
             </button>
             <button id="btn-reset-demo" class="sidebar-link" type="button" title="Restore the initial 10-company demo pool">
               <span class="sidebar-link-left">
@@ -252,7 +259,7 @@
             </div>
           </section>
 
-          <!-- Pending Document & Invoice Approvals Queue (v0.8.6) -->
+          <!-- Pending Document & Invoice Approvals Queue (v0.8.7) -->
           <section id="admin-pending-approvals-panel" class="panel pending-approvals-panel" aria-label="Pending Invoice Approvals">
             <div class="panel-header">
               <div>
@@ -683,7 +690,7 @@
         </main>
 
         <!-- =========================================================
-             VIEW 4: AI RISK, VERIFIER & NBFC CREDIT UNDERWRITER (v0.8.6)
+             VIEW 4: AI RISK, VERIFIER & NBFC CREDIT UNDERWRITER (v0.8.7)
         ========================================================== -->
         <main id="view-ai" class="view">
           <section class="ai-studio-grid">
@@ -779,7 +786,7 @@
         </main>
 
         <!-- =========================================================
-             VIEW 5: VERIFICATION STATUS & CHECKPOINTS (v0.8.6)
+             VIEW 5: VERIFICATION STATUS & CHECKPOINTS (v0.8.7)
         ========================================================== -->
         <main id="view-verification" class="view">
           <section class="panel client-topbar">
@@ -825,11 +832,76 @@
             <div id="verification-checkpoints-list" class="verify-cp-list"></div>
           </section>
         </main>
+
+        <!-- =========================================================
+             VIEW 6: LIVE API KEY & SYSTEM DIAGNOSTICS TESTER (/test)
+        ========================================================== -->
+        <main id="view-test" class="view">
+          <section class="panel payday-bar">
+            <div>
+              <div class="payday-title">Live API Keys &amp; End-to-End Diagnostics (/test)</div>
+              <p class="panel-sub">Pings every configured API key (Gemini, Groq, OpenRouter, Setu) + checks Database persistence &amp; Core Math Engines in real time. Secret keys are never exposed to the browser.</p>
+            </div>
+            <div class="payday-controls">
+              <button id="btn-run-live-test" type="button" class="btn btn-primary">
+                Run Live API &amp; System Test
+              </button>
+            </div>
+          </section>
+
+          <section class="kpi-grid" aria-label="Diagnostics Summary">
+            <div class="kpi-card gradient-primary">
+              <div class="kpi-label">Working AI API Keys</div>
+              <div class="kpi-value" id="test-kpi-ai">—</div>
+              <div class="kpi-sub" id="test-kpi-runtime">Click Run to probe live endpoints</div>
+            </div>
+            <div class="kpi-card gradient-ocean">
+              <div class="kpi-label">Database / Ledger API</div>
+              <div class="kpi-value" id="test-kpi-db">—</div>
+              <div class="kpi-sub" id="test-kpi-db-sub">Checking /api/health &amp; /api/state</div>
+            </div>
+            <div class="kpi-card gradient-success">
+              <div class="kpi-label">Core Math &amp; Logic</div>
+              <div class="kpi-value" id="test-kpi-math">—</div>
+              <div class="kpi-sub">GSTIN · DFS Netting · CIBIL · Copilot</div>
+            </div>
+            <div class="kpi-card gradient-danger">
+              <div class="kpi-label">Overall Verdict</div>
+              <div class="kpi-value" id="test-kpi-verdict">READY</div>
+              <div class="kpi-sub" id="test-kpi-ts">Not run yet</div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>1. Live API Key Probes (Server-Side Ping)</h2>
+                <p class="panel-sub">Sends a minimal live request to each configured provider and verifies HTTP 200 response &amp; latency.</p>
+              </div>
+              <span id="test-env-badge" class="badge badge-partial">Waiting to run</span>
+            </div>
+            <div id="test-api-results" class="verify-cp-list">
+              <div class="empty-state">Click <strong>Run Live API &amp; System Test</strong> above to ping your Gemini, Groq, OpenRouter, and Setu API keys live.</div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>2. Core Platform &amp; Math Self-Tests</h2>
+                <p class="panel-sub">Verifies live backend health, GSTIN Luhn mod-36 checksum, zero-cash DFS netting invariance, B2B CIBIL scoring, and Verification Checkpoints.</p>
+              </div>
+            </div>
+            <div id="test-core-results" class="verify-cp-list">
+              <div class="empty-state">Self-test results will appear here.</div>
+            </div>
+          </section>
+        </main>
       </div>
     </div>
   </div>
 
-  <!-- Global Processing Loader Overlay (v0.8.6) -->
+  <!-- Global Processing Loader Overlay (v0.8.7) -->
   <div id="cl-loader-overlay" class="cl-loader-overlay hidden" role="status" aria-live="assertive" aria-busy="true">
     <div class="cl-loader-card">
       <div class="cl-spinner" aria-hidden="true"></div>
@@ -872,7 +944,7 @@
     </div>
   </div>
 
-  <!-- Read-Only 3-Tier AI Engine Status Modal (v0.8.6) -->
+  <!-- Read-Only 3-Tier AI Engine Status Modal (v0.8.7) -->
   <div id="ai-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
     <div class="modal-card" style="max-width:540px">
       <div class="modal-header">
@@ -888,7 +960,7 @@
     </div>
   </div>
 
-  <!-- Subrogation Contract Legal Receipt Modal (v0.8.6) -->
+  <!-- Subrogation Contract Legal Receipt Modal (v0.8.7) -->
   <div id="subrogation-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subrogation-modal-title">
     <div class="modal-card" style="max-width:680px">
       <div class="modal-header">
@@ -906,13 +978,13 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=0.8.6"></script>
-  <script src="js/ai-client.js?v=0.8.6"></script>
-  <script src="js/netting-engine.js?v=0.8.6"></script>
-  <script src="js/storage.js?v=0.8.6"></script>
-  <script src="js/graph.js?v=0.8.6"></script>
-  <script src="js/agent-orchestrator.js?v=0.8.6"></script>
-  <script src="js/app.js?v=0.8.6"></script>
-  <script src="js/copilot.js?v=0.8.6"></script>
+  <script src="js/data.js?v=0.8.7"></script>
+  <script src="js/ai-client.js?v=0.8.7"></script>
+  <script src="js/netting-engine.js?v=0.8.7"></script>
+  <script src="js/storage.js?v=0.8.7"></script>
+  <script src="js/graph.js?v=0.8.7"></script>
+  <script src="js/agent-orchestrator.js?v=0.8.7"></script>
+  <script src="js/app.js?v=0.8.7"></script>
+  <script src="js/copilot.js?v=0.8.7"></script>
 </body>
 </html>

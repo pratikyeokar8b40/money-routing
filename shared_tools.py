@@ -1,5 +1,5 @@
 """
-Money Routing v0.8.6 — Shared AI Agent Tools (`shared_tools.py`)
+Money Routing v0.8.7 — Shared AI Agent Tools (`shared_tools.py`)
 ============================================================
 Exposes EVERY deterministic math, regex, checksum, document-verification,
 multilateral netting, and underwriting function from `backend/ai_engine.py`

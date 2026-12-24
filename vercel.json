@@ -22,6 +22,14 @@
     {
       "source": "/api/netting",
       "destination": "/api/netting.js"
+    },
+    {
+      "source": "/test",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/test/",
+      "destination": "/index.html"
     }
   ],
   "headers": [

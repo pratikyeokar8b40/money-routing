@@ -1,4 +1,4 @@
-"""Money Routing v0.8.6 — Live Local HTTP + Persistent DB + 3-Tier AI Verification Server."""
+"""Money Routing v0.8.7 — Live Local HTTP + Persistent DB + 3-Tier AI Verification Server."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from ai_engine import (  # noqa: E402
     underwrite_company_with_ai,
     validate_gstin,
     verify_invoice_with_ai,
+    test_api_keys_live,
 )
 from db import create_store  # noqa: E402
 from netting_service import preview_netting  # noqa: E402
@@ -65,6 +66,15 @@ def make_handler(store: Any):
 
             if self.path == "/api/ai/status":
                 self._send_json(200, get_ai_status())
+                return
+
+            if self.path == "/api/ai/test":
+                self._send_json(200, test_api_keys_live())
+                return
+
+            if self.path in ("/test", "/test/"):
+                self.path = "/index.html"
+                super().do_GET()
                 return
 
             if self.path == "/api/state":
@@ -129,6 +139,13 @@ def make_handler(store: Any):
                     self._send_json(400, {"error": str(exc)})
                 return
 
+            if self.path == "/api/ai/test":
+                try:
+                    self._send_json(200, test_api_keys_live())
+                except Exception as exc:
+                    self._send_json(500, {"error": str(exc)})
+                return
+
             if self.path == "/api/ai/optimize":
                 try:
                     data = self._read_json()
@@ -150,7 +167,7 @@ def create_server(host: str = "0.0.0.0", port: int = 8000, store: Any = None) ->
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
     srv = create_server("0.0.0.0", port)
-    print(f"Money Routing v0.8.6 running at http://localhost:{port}")
+    print(f"Money Routing v0.8.7 running at http://localhost:{port}")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

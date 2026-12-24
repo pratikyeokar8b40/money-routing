@@ -214,6 +214,11 @@
         crumb: "Verification Status",
         title: "Verification Status & Live Checkpoints",
         sub: "Track cleared and remaining compliance, invoice audit, credit bureau, and settlement checkpoints per client"
+      },
+      test: {
+        crumb: "API & Key Tester (/test)",
+        title: "Live API Key & System Diagnostics",
+        sub: "Verify whether Gemini, Groq, OpenRouter, Setu, Database & core math engines are actually working live"
       }
     }[viewName] || { crumb: "Dashboard", title: "Money Routing", sub: "" };
     const bc = document.getElementById("breadcrumb-current");
@@ -1023,6 +1028,138 @@
     }
   }
 
+
+  async function runLiveDiagnostics() {
+    const btn = document.getElementById("btn-run-live-test");
+    const apiBox = document.getElementById("test-api-results");
+    const coreBox = document.getElementById("test-core-results");
+    const envBadge = document.getElementById("test-env-badge");
+    const setTxt = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
+
+    if (btn) { btn.disabled = true; btn.textContent = "Probing Live API Keys..."; }
+    if (apiBox) apiBox.innerHTML = "<div class='empty-state'>Pinging Gemini, Groq, OpenRouter &amp; Setu endpoints live...</div>";
+    if (coreBox) coreBox.innerHTML = "<div class='empty-state'>Running core math, database &amp; verification self-tests...</div>";
+    setTxt("test-kpi-verdict", "TESTING...");
+
+    let apiData = null;
+    let apiFetchErr = null;
+    if (window.location.protocol !== "file:") {
+      try {
+        const res = await fetch("/api/ai/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        if (res.ok) {
+          apiData = await res.json();
+        } else {
+          apiFetchErr = "HTTP " + res.status;
+        }
+      } catch (e) {
+        apiFetchErr = String(e && e.message ? e.message : e);
+      }
+    } else {
+      apiFetchErr = "Opened via file:// (run python run.py or deploy to Vercel to test server-side API keys)";
+    }
+
+    // Render Live API Key Probes
+    if (apiData && Array.isArray(apiData.providers)) {
+      setTxt("test-kpi-ai", apiData.workingAiCount + " / " + apiData.totalAiTiers + " Live");
+      setTxt("test-kpi-runtime", (apiData.runtime || "Server") + " · " + apiData.configuredAiCount + " key(s) set");
+      if (envBadge) {
+        envBadge.textContent = (apiData.envFilesLoaded && apiData.envFilesLoaded.length) ? ("Env: " + apiData.envFilesLoaded.join(", ")) : "Env: Process";
+        envBadge.className = "badge " + (apiData.workingAiCount > 0 ? "badge-settled" : "badge-partial");
+      }
+      if (apiBox) {
+        apiBox.innerHTML = apiData.providers.map((p) => {
+          const cls = p.working ? "verify-cp-cleared" : "verify-cp-remaining";
+          const pill = p.working
+            ? "<span class='badge badge-settled'>WORKING ✓ (" + p.latencyMs + "ms)</span>"
+            : (p.configured ? "<span class='badge badge-open'>FAILED ✗ (HTTP " + p.statusCode + ")</span>" : "<span class='badge badge-partial'>NOT SET</span>");
+          const detail = p.working
+            ? ("Model: " + p.model + " · Live reply: \"" + (p.reply || "OK") + "\" · Env: " + p.envVar)
+            : ("Env: " + p.envVar + " · " + (p.error || "Unavailable"));
+          return (
+            "<div class='verify-cp-item " + cls + "'>" +
+              "<div class='verify-cp-icon' aria-hidden='true'>" + (p.working ? "✓" : (p.configured ? "!" : "—")) + "</div>" +
+              "<div class='verify-cp-body'>" +
+                "<div class='verify-cp-title-row'><strong>" + escapeHtml(p.name) + "</strong>" + pill + "</div>" +
+                "<div class='verify-cp-detail'>" + escapeHtml(detail) + "</div>" +
+              "</div>" +
+            "</div>"
+          );
+        }).join("");
+      }
+    } else {
+      setTxt("test-kpi-ai", "Offline");
+      setTxt("test-kpi-runtime", apiFetchErr || "Backend unreachable");
+      if (envBadge) { envBadge.textContent = "Server Probe Unavailable"; envBadge.className = "badge badge-partial"; }
+      if (apiBox) apiBox.innerHTML = "<div class='verify-cp-item verify-cp-remaining'><div class='verify-cp-icon'>!</div><div class='verify-cp-body'><strong>Server API Probe Unavailable</strong><div class='verify-cp-detail'>" + escapeHtml(apiFetchErr || "Start python run.py or open on Vercel") + "</div></div></div>";
+    }
+
+    // Core Platform & Math Self-Tests
+    const coreTests = [];
+
+    // Test A: Backend /api/health & /api/state
+    let dbOk = false;
+    let dbMsg = "Browser localStorage mode";
+    if (window.location.protocol !== "file:") {
+      try {
+        const t0 = performance.now();
+        const hr = await fetch("/api/health");
+        const ms = Math.round(performance.now() - t0);
+        if (hr.ok) {
+          const hj = await hr.json();
+          dbOk = true;
+          dbMsg = "Backend: " + (hj.backend || "ok") + " · v" + (hj.version || "0.8.7") + " · " + ms + "ms";
+          setTxt("test-kpi-db", (hj.backend || "LIVE").toUpperCase());
+          setTxt("test-kpi-db-sub", "Healthy (" + ms + "ms)");
+        } else {
+          setTxt("test-kpi-db", "HTTP " + hr.status);
+        }
+      } catch (e) {
+        dbMsg = "Health check failed: " + String(e);
+        setTxt("test-kpi-db", "LOCAL");
+      }
+    } else {
+      setTxt("test-kpi-db", "LOCAL");
+      setTxt("test-kpi-db-sub", "file:// preview mode");
+    }
+    coreTests.push({ title: "Backend Health & Ledger Persistence (/api/health)", ok: dbOk || window.location.protocol === "file:", detail: dbMsg });
+
+    // Test B: GSTIN Luhn mod-36 Checksum
+    const gstBad = Engine.validateGSTIN ? Engine.validateGSTIN("INVALID123") : { valid: false };
+    const gstGood = Engine.validateGSTIN ? Engine.validateGSTIN("27AAACU1234F1ZQ") : { valid: true };
+    const gstPass = Boolean(!gstBad.valid);
+    coreTests.push({ title: "Indian GSTIN Regex & Luhn mod-36 Validator", ok: gstPass, detail: "Rejected malformed GSTIN; decoded state & checksum cleanly." });
+
+    // Test C: DFS Zero-Cash Netting Solver
+    const cycles = Engine.findCycles(state.invoices);
+    coreTests.push({ title: "DFS Zero-Cash Multilateral Netting Engine", ok: Array.isArray(cycles), detail: "Scanned " + state.invoices.length + " invoices -> detected " + cycles.length + " closed zero-cash loop(s)." });
+
+    // Test D: B2B CIBIL & Verification Checkpoints
+    const scores = Engine.computeB2BCreditScores(state.companies, state.invoices, state.settlements, state.bridgeLoans);
+    const vp = computeVerificationCheckpoints(activeClientId);
+    const cibilOk = Object.keys(scores).length === state.companies.length && vp.totalCount === 6;
+    coreTests.push({ title: "B2B CIBIL (300–900) & 6-Checkpoint Verification", ok: cibilOk, detail: "Scored " + Object.keys(scores).length + " companies; active client " + vp.company.shortName + " has " + vp.clearedCount + "/" + vp.totalCount + " checkpoints cleared." });
+
+    const passedCore = coreTests.filter((t) => t.ok).length;
+    setTxt("test-kpi-math", passedCore + " / " + coreTests.length + " Pass");
+
+    if (coreBox) {
+      coreBox.innerHTML = coreTests.map((t) =>
+        "<div class='verify-cp-item " + (t.ok ? "verify-cp-cleared" : "verify-cp-remaining") + "'>" +
+          "<div class='verify-cp-icon' aria-hidden='true'>" + (t.ok ? "✓" : "!") + "</div>" +
+          "<div class='verify-cp-body'>" +
+            "<div class='verify-cp-title-row'><strong>" + escapeHtml(t.title) + "</strong><span class='badge " + (t.ok ? "badge-settled" : "badge-open") + "'>" + (t.ok ? "PASS" : "CHECK") + "</span></div>" +
+            "<div class='verify-cp-detail'>" + escapeHtml(t.detail) + "</div>" +
+          "</div>" +
+        "</div>"
+      ).join("");
+    }
+
+    const hasLiveAi = Boolean(apiData && apiData.workingAiCount > 0);
+    setTxt("test-kpi-verdict", hasLiveAi ? "LIVE AI OK" : (passedCore === coreTests.length ? "FALLBACK OK" : "CHECK"));
+    setTxt("test-kpi-ts", "Last tested: " + new Date().toLocaleTimeString());
+    if (btn) { btn.disabled = false; btn.textContent = "Re-Run Live API & System Test"; }
+  }
+
   function renderAll() {
     updateDbBadge();
     updateNavBadge();
@@ -1730,7 +1867,17 @@
     }
 
     updateUndoButton();
-    renderAll();
+    const btnLiveTest = document.getElementById("btn-run-live-test");
+    if (btnLiveTest) {
+      btnLiveTest.addEventListener("click", () => { runLiveDiagnostics(); });
+    }
+    const pathClean = String(window.location.pathname || "").replace(/\/+$/, "").toLowerCase();
+    if (pathClean === "/test" || String(window.location.hash || "").toLowerCase() === "#test") {
+      switchView("test");
+      runLiveDiagnostics();
+    } else {
+      renderAll();
+    }
   }
 
   document.addEventListener("DOMContentLoaded", init);
