@@ -1577,7 +1577,8 @@
           dueDate: document.getElementById("ai-inv-due").value,
           existingInvoiceNumbers: state.invoices.map((i) => i.invoiceNumber),
           fileBase64: fileBase64,
-          mimeType: mimeType
+          mimeType: mimeType,
+          fileName: (fileInp && fileInp.files && fileInp.files[0]) ? fileInp.files[0].name : null
         });
         if (res && res.verdict) {
           const invMatch = state.invoices.find((x) =>
@@ -1633,15 +1634,29 @@
           baseCreditScore: scores[cid],
           financialText: document.getElementById("ai-uw-text").value,
           fileBase64: fileBase64,
-          mimeType: mimeType
+          mimeType: mimeType,
+          fileName: (fileInp && fileInp.files && fileInp.files[0]) ? fileInp.files[0].name : null
         });
-        if (cMap[cid] && res && res.decision) {
+        const uwRefused = res && (res.status === "INVALID_DOCUMENT" || res.status === "ENTITY_MISMATCH" || res.status === "INSUFFICIENT_DATA");
+        if (uwRefused) {
+          const md = res.mismatchDetails || {};
+          const detailLine = md.detectedName || md.detectedGstin
+            ? "<div style='margin-top:6px;font-size:0.85rem;'><strong>Expected:</strong> " + escapeHtml(md.expectedName || "—") + " (" + escapeHtml(md.expectedGstin || "—") + ") · <strong>Found in Document:</strong> " + escapeHtml(md.detectedName || "—") + " (" + escapeHtml(md.detectedGstin || "—") + ")</div>"
+            : "";
+          out.innerHTML =
+            "<div class='verdict-banner verdict-risk'><span>VALIDATION REFUSED: " + escapeHtml(res.status) + "</span><span>AI CIBIL: — (Not Scored)</span></div>" +
+            "<div style='margin-top:8px;'><strong>Reason:</strong> " + escapeHtml(res.reason || res.underwritingMemo || "Invalid or mismatched document.") + "</div>" +
+            detailLine +
+            "<div class='ai-provider-tag'><span>Engine: " + escapeHtml(res.provider || "Validation Gate") + " · Company profile NOT modified</span></div>";
+          return;
+        }
+        if (cMap[cid] && res && res.decision && res.aiCreditScore != null) {
           cMap[cid].aiUnderwriting = {
             decision: res.decision,
-            aiCreditScore: Number(res.aiCreditScore || 0),
-            tier: res.tier || "A",
+            aiCreditScore: Number(res.aiCreditScore),
+            tier: res.tier || "—",
             maxLoanLimitLakhs: Number(res.maxLoanLimitLakhs || 0),
-            recommendedAprPct: Number(res.recommendedAprPct || 12),
+            recommendedAprPct: res.recommendedAprPct != null ? Number(res.recommendedAprPct) : null,
             provider: res.provider || "",
             updatedAt: new Date().toISOString()
           };
@@ -1649,8 +1664,10 @@
         }
         const cls = res.decision === "APPROVE" ? "verdict-ok" : (res.decision === "REJECT" || res.decision === "DECLINE") ? "verdict-risk" : "verdict-warn";
         const r = res.ratios || {};
+        const aprTxt = res.recommendedAprPct != null ? (res.recommendedAprPct + "%") : "—";
+        const cibilTxt = res.aiCreditScore != null ? (res.aiCreditScore + " (" + escapeHtml(res.tier || "—") + ")") : "—";
         out.innerHTML =
-          "<div class='verdict-banner " + cls + "'><span>NBFC Decision: " + escapeHtml(res.decision) + " · Max Limit: ₹" + Number(res.maxLoanLimitLakhs || 0).toFixed(1) + " L @ " + (res.recommendedAprPct || 12) + "%</span><span>AI CIBIL: " + (res.aiCreditScore || 750) + " (" + escapeHtml(res.tier || "A") + ")</span></div>" +
+          "<div class='verdict-banner " + cls + "'><span>NBFC Decision: " + escapeHtml(res.decision) + " · Max Limit: ₹" + Number(res.maxLoanLimitLakhs || 0).toFixed(1) + " L @ " + aprTxt + "</span><span>AI CIBIL: " + cibilTxt + "</span></div>" +
           "<div class='ratio-grid'>" +
           "  <div class='ratio-chip'><span>DSCR</span><strong>" + escapeHtml(r.dscr || "—") + "</strong></div>" +
           "  <div class='ratio-chip'><span>Current Ratio</span><strong>" + escapeHtml(r.currentRatio || "—") + "</strong></div>" +
@@ -1961,22 +1978,52 @@
         }
 
         if (!res || res.error) {
-          const gstOk = gstin && Engine.validateGSTIN ? Engine.validateGSTIN(gstin).valid : false;
-          const trust = gstOk ? 78 : 58;
-          const cibil = Math.round(420 + trust * 4.5);
           res = {
+            status: "INSUFFICIENT_DATA",
             companyName, gstin,
-            trustScore: trust, b2bCibilScore: cibil,
-            tier: cibil >= 750 ? "A" : "B", nbfcEligible: cibil >= 750,
-            recommendedBridgeRatePct: cibil >= 750 ? 1.2 : 0,
-            financialSummary: "Offline preview mode — run `python run.py` or open on Vercel for live DuckDuckGo + Chroma RAG + Gemini/Groq synthesis.",
-            positiveSignals: gstOk ? ["GSTIN format & checksum verified."] : [],
+            trustScore: null, b2bCibilScore: null,
+            tier: null, nbfcEligible: false,
+            recommendedBridgeRatePct: null,
+            reason: (res && res.error) || "Backend unreachable — refusing to fabricate offline Trust / CIBIL scores.",
+            financialSummary: (res && res.error) || "Backend unreachable — refusing to fabricate offline Trust / CIBIL scores.",
+            positiveSignals: [],
             riskFlags: gstOk ? [] : ["Verify 15-char GSTIN or connect server for live DuckDuckGo lookup."],
             pipelineMeta: { searchProvider: "Offline Preview", embeddingProvider: "Local Fallback", vectorStore: "Browser", chunksIndexed: 0, llmProvider: "Offline Deterministic" },
             sources: []
           };
         }
 
+        const ciRefused = res && (res.status === "INVALID_DOCUMENT" || res.status === "ENTITY_MISMATCH" || res.status === "INSUFFICIENT_DATA");
+        if (ciRefused) {
+          if (btn) { btn.disabled = false; btn.textContent = "Fetch DuckDuckGo Intel, Index RAG & Calculate Trust Score"; }
+          const md = res.mismatchDetails || {};
+          const detailLine = md.detectedName || md.detectedGstin
+            ? "<div style='margin-top:6px;font-size:0.85rem;'><strong>Expected:</strong> " + escapeHtml(md.expectedName || companyName) + " (" + escapeHtml(md.expectedGstin || gstin || "—") + ") · <strong>Found in Document:</strong> " + escapeHtml(md.detectedName || "—") + " (" + escapeHtml(md.detectedGstin || "—") + ")</div>"
+            : "";
+          if (outEl) {
+            outEl.innerHTML =
+              "<div class='verdict-banner verdict-risk'><span>VALIDATION REFUSED: " + escapeHtml(res.status) + "</span><span>Trust: — · B2B CIBIL: —</span></div>" +
+              "<div style='margin-top:8px;'><strong>Reason:</strong> " + escapeHtml(res.reason || res.financialSummary || "Document or input failed validation.") + "</div>" +
+              detailLine +
+              "<div class='ai-provider-tag'><span>Engine: " + escapeHtml((res.pipelineMeta && res.pipelineMeta.llmProvider) || "Validation Gate") + " · Company profile NOT modified</span></div>";
+          }
+          return;
+        }
+        const matchedComp = state.companies.find((c) =>
+          (gstin && String(c.gstin || "").toUpperCase() === gstin) ||
+          String(c.name || "").toLowerCase() === companyName.toLowerCase()
+        );
+        if (matchedComp && res && res.b2bCibilScore != null) {
+          matchedComp.aiCompanyIntel = {
+            trustScore: Number(res.trustScore),
+            b2bCibilScore: Number(res.b2bCibilScore),
+            tier: res.tier || "—",
+            nbfcEligible: Boolean(res.nbfcEligible),
+            riskFlags: Array.isArray(res.riskFlags) ? res.riskFlags : [],
+            updatedAt: new Date().toISOString()
+          };
+          Store.save(state);
+        }
         const vCls = res.nbfcEligible ? "verdict-ok" : "verdict-warn";
         const meta = res.pipelineMeta || {};
         const posHtml = (res.positiveSignals || []).length ? "<div><strong>Positive Trust Signals:</strong><ul class='ai-list'>" + res.positiveSignals.map((x) => "<li>" + escapeHtml(x) + "</li>").join("") + "</ul></div>" : "";

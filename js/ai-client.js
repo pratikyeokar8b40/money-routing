@@ -129,7 +129,7 @@
     } catch (_) {
       return {
         headline: "Run via python run.py with GEMINI_API_KEY / GROQ_API_KEY for live AI Profit Optimization.",
-        estimatedProfitUpliftLakhs: 2.4,
+        estimatedProfitUpliftLakhs: null,
         priorityActions: [
           "Execute all zero-cash closed loops first to capture 0.20% risk-free clearing fees.",
           "Fund highest-multiplier 3-hop open chains via NBFC Closed-Loop Escrow to earn 1.50% LSP commissions."

@@ -347,7 +347,13 @@
                 context: {
                   activeCompany: { id: activeComp.id, name: activeComp.name, gstin: activeComp.gstin, aiUnderwriting: activeComp.aiUnderwriting || null, aiCompanyIntel: activeComp.aiCompanyIntel || null },
                   totalInvoices: (liveCtx.state && liveCtx.state.invoices) ? liveCtx.state.invoices.length : 0,
-                  pendingApprovals: (liveCtx.state && liveCtx.state.invoices) ? liveCtx.state.invoices.filter((i) => i.status === "PENDING_APPROVAL").length : 0
+                  pendingApprovals: (liveCtx.state && liveCtx.state.invoices) ? liveCtx.state.invoices.filter((i) => i.status === "PENDING_APPROVAL").length : 0,
+                  companyInvoices: (liveCtx.state && liveCtx.state.invoices)
+                    ? liveCtx.state.invoices
+                        .filter((i) => i.fromId === activeComp.id || i.toId === activeComp.id)
+                        .slice(0, 12)
+                        .map((i) => ({ invoiceNumber: i.invoiceNumber, fromId: i.fromId, toId: i.toId, remainingAmount: i.remainingAmount, dueDate: i.dueDate, status: i.status, aiVerdict: i.aiVerdict || null }))
+                    : []
                 }
               })
             });

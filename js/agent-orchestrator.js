@@ -38,7 +38,7 @@
   ---------------------------------------------------------- */
   function auditInvoice(invoice) {
     const AIClient = global.ClearLoop.AIClient;
-    let confidence = typeof invoice.confidence === "number" ? invoice.confidence : 94;
+    let confidence = typeof invoice.confidence === "number" ? invoice.confidence : (typeof invoice.aiConfidence === "number" ? invoice.aiConfidence : (invoice.taxNumber ? 88 : 0));
     let reason = "Challan matched";
 
     if (invoice.aiVerdict === "HIGH_RISK") {

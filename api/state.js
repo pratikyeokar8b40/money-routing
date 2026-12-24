@@ -1,4 +1,4 @@
-// Money Routing v0.9.4 — Vercel Serverless Supabase State Adapter (GET / PUT /api/state)
+// Money Routing v1.0.0 — Vercel Serverless Supabase State Adapter (GET / PUT /api/state)
 function envTrim(name) {
   return String(process.env[name] || "").trim();
 }
@@ -54,7 +54,7 @@ module.exports = async (req, res) => {
         supaReq(cfg, "GET", "bridge_loans?select=*&order=timestamp.desc").catch(() => [])
       ]);
       return res.status(200).json({
-        version: "0.9.4",
+        version: "1.0.0",
         backend: "supabase",
         companies: companiesRaw.map((r) => ({
           id: r.id, name: r.name, shortName: r.short_name, gstin: r.gstin,

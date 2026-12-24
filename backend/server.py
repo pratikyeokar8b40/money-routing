@@ -1,4 +1,4 @@
-"""Money Routing v0.9.4 — Live Local HTTP + Persistent DB + 3-Tier AI Verification Server."""
+"""Money Routing v1.0.0 — Live Local HTTP + Persistent DB + 3-Tier AI Verification Server."""
 
 from __future__ import annotations
 
@@ -160,7 +160,9 @@ def make_handler(store: Any):
             if self.path == "/api/ai/company-intel":
                 try:
                     data = self._read_json()
-                    self._send_json(200, run_company_intel_pipeline(data))
+                    res_ci = run_company_intel_pipeline(data)
+                    code = int(res_ci.pop("httpStatus", 200)) if isinstance(res_ci, dict) else 200
+                    self._send_json(code, res_ci)
                 except Exception as exc:
                     self._send_json(400, {"error": str(exc)})
                 return
@@ -194,7 +196,7 @@ def create_server(host: str = "0.0.0.0", port: int = 8000, store: Any = None) ->
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
     srv = create_server("0.0.0.0", port)
-    print(f"Money Routing v0.9.4 running at http://localhost:{port}")
+    print(f"Money Routing v1.0.0 running at http://localhost:{port}")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
