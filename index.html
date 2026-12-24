@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=0.8.2" />
+  <link rel="stylesheet" href="css/styles.css?v=0.8.3" />
 </head>
 <body>
   <div id="app-layout" class="app-layout">
@@ -27,7 +27,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">ClearLoop <span class="version-pill">v0.8.2</span></div>
+          <div class="brand-title">ClearLoop <span class="version-pill">v0.8.3</span></div>
         </div>
       </div>
 
@@ -63,6 +63,24 @@
               <span class="version-pill">AI</span>
             </button>
           </div>
+        </div>
+
+        <div id="sidebar-verification-section">
+          <div class="nav-section-label">Verification Status</div>
+          <button id="side-nav-verification" class="sidebar-verify-card nav-tab" data-view="verification" role="tab" aria-selected="false" type="button" title="View detailed verification checkpoints">
+            <div class="sv-top">
+              <span class="sv-title">Checkpoints</span>
+              <span id="sv-ratio-pill" class="sv-ratio-pill">0 / 6</span>
+            </div>
+            <div class="sv-bar-track" aria-hidden="true">
+              <div id="sv-bar-fill" class="sv-bar-fill" style="width:0%"></div>
+            </div>
+            <div class="sv-counts">
+              <span class="sv-cleared"><strong id="sv-cleared-num">0</strong> Cleared</span>
+              <span class="sv-remaining"><strong id="sv-remaining-num">6</strong> Remaining</span>
+            </div>
+            <div id="sv-client-hint" class="sv-client-hint">Client: —</div>
+          </button>
         </div>
 
         <div>
@@ -178,12 +196,6 @@
             <h1 id="page-title" class="page-title">Admin Clearinghouse Dashboard</h1>
             <p id="page-subtitle" class="page-subtitle">Multilateral zero-cash netting, NBFC closed-loop bridge financing &amp; live B2B credit bureau</p>
           </div>
-          <div id="admin-header-actions" class="header-action-bar">
-            <button id="btn-autonomous-clearing" type="button" class="btn btn-emerald-hero">
-              <span class="btn-pulse-dot" aria-hidden="true"></span>
-              <span id="btn-autonomous-label">⚡ Run 30th-of-Month Autonomous Clearing</span>
-            </button>
-          </div>
         </div>
 
         <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
@@ -240,7 +252,7 @@
             </div>
           </section>
 
-          <!-- Pending Document & Invoice Approvals Queue (v0.8.2) -->
+          <!-- Pending Document & Invoice Approvals Queue (v0.8.3) -->
           <section id="admin-pending-approvals-panel" class="panel pending-approvals-panel" aria-label="Pending Invoice Approvals">
             <div class="panel-header">
               <div>
@@ -255,45 +267,6 @@
               </div>
             </div>
             <div id="admin-pending-approvals-list" class="pending-approvals-list"></div>
-          </section>
-
-          <!-- 4-Agent Autonomous Clearing — Live Orchestration Terminal Feed (v0.8.2) -->
-          <section id="agent-terminal-panel" class="agent-terminal" aria-label="Live Agent Orchestration Feed">
-            <div class="agent-term-header">
-              <div class="agent-term-title-group">
-                <div class="term-dots" aria-hidden="true">
-                  <span class="dot-red"></span><span class="dot-amber"></span><span class="dot-green"></span>
-                </div>
-                <span class="agent-term-title">Live Agent Orchestration Feed</span>
-                <span id="agent-run-status" class="agent-status-pill status-idle">IDLE</span>
-              </div>
-              <div class="agent-stage-pills" aria-label="Pipeline Stages">
-                <span id="stage-pill-1" class="stage-pill">1. Verify</span>
-                <span class="stage-arrow">→</span>
-                <span id="stage-pill-2" class="stage-pill">2. Netting</span>
-                <span class="stage-arrow">→</span>
-                <span id="stage-pill-3" class="stage-pill">3. CIBIL + NBFC</span>
-                <span class="stage-arrow">→</span>
-                <span id="stage-pill-4" class="stage-pill">4. Subrogation</span>
-              </div>
-              <div class="agent-term-actions">
-                <button id="btn-view-subrogation" type="button" class="term-btn hidden">View Subrogation Contracts (<span id="subrogation-count-badge">0</span>)</button>
-                <button id="btn-clear-agent-log" type="button" class="term-btn">Clear Log</button>
-              </div>
-            </div>
-            <div id="agent-log-stream" class="agent-log-stream" role="log" aria-live="polite">
-              <div class="agent-log-line log-info">
-                <span class="log-ts">[READY]</span>
-                <span class="log-tag tag-system">[ORCHESTRATOR]</span>
-                <span class="log-msg">Click <strong>⚡ Run 30th-of-Month Autonomous Clearing</strong> to launch the 4-Agent pipeline (Verify → DFS Netting → B2B CIBIL/NBFC → Subrogation).</span>
-              </div>
-            </div>
-            <div class="agent-term-footer">
-              <div class="term-metric">Netted (₹0 Cash): <strong id="term-netted">₹0 L</strong></div>
-              <div class="term-metric">Netting Fee (0.3%): <strong id="term-netting-fee">₹0 L</strong></div>
-              <div class="term-metric">NBFC Insured (1.2%): <strong id="term-bridged">₹0 L</strong></div>
-              <div class="term-metric">Ins. Prem (1.5%) + NBFC Comm (0.8%): <strong id="term-ins-comm">₹0 L</strong></div>
-            </div>
           </section>
 
           <!-- Graph + Cycles / Open-Chains Split -->
@@ -710,7 +683,7 @@
         </main>
 
         <!-- =========================================================
-             VIEW 4: AI RISK, VERIFIER & NBFC CREDIT UNDERWRITER (v0.8.2)
+             VIEW 4: AI RISK, VERIFIER & NBFC CREDIT UNDERWRITER (v0.8.3)
         ========================================================== -->
         <main id="view-ai" class="view">
           <section class="ai-studio-grid">
@@ -804,11 +777,59 @@
             </div>
           </section>
         </main>
+
+        <!-- =========================================================
+             VIEW 5: VERIFICATION STATUS & CHECKPOINTS (v0.8.3)
+        ========================================================== -->
+        <main id="view-verification" class="view">
+          <section class="panel client-topbar">
+            <div class="client-picker">
+              <label for="verify-client-selector" class="field-label">Active Client Verification Profile</label>
+              <select id="verify-client-selector" class="select-input"></select>
+            </div>
+            <div class="client-kpis">
+              <div class="mini-kpi">
+                <span class="mini-kpi-label">Checkpoints Cleared</span>
+                <strong id="vp-cleared-val" class="text-emerald">0 / 6</strong>
+              </div>
+              <div class="mini-kpi">
+                <span class="mini-kpi-label">Checkpoints Remaining</span>
+                <strong id="vp-remaining-val" class="text-amber">6</strong>
+              </div>
+              <div class="mini-kpi">
+                <span class="mini-kpi-label">Completion</span>
+                <strong id="vp-percent-val">0%</strong>
+              </div>
+              <div class="mini-kpi">
+                <span class="mini-kpi-label">Overall Status</span>
+                <strong id="vp-status-val">In Progress</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <h2>Live Verification Checkpoints</h2>
+                  <span id="vp-summary-badge" class="badge badge-partial">0 Cleared · 6 Remaining</span>
+                </div>
+                <p class="panel-sub">Tracks GSTIN validation, KYC enrollment, invoice challan audits, B2B CIBIL readiness, zero-cash netting, and NBFC/protection status in real time.</p>
+              </div>
+            </div>
+            <div class="vp-progress-wrap">
+              <div class="vp-progress-track">
+                <div id="vp-progress-fill" class="vp-progress-fill" style="width:0%"></div>
+              </div>
+            </div>
+            <div id="verification-checkpoints-list" class="verify-cp-list"></div>
+          </section>
+        </main>
       </div>
     </div>
   </div>
 
-  <!-- Global Processing Loader Overlay (v0.8.2) -->
+  <!-- Global Processing Loader Overlay (v0.8.3) -->
   <div id="cl-loader-overlay" class="cl-loader-overlay hidden" role="status" aria-live="assertive" aria-busy="true">
     <div class="cl-loader-card">
       <div class="cl-spinner" aria-hidden="true"></div>
@@ -851,7 +872,7 @@
     </div>
   </div>
 
-  <!-- Read-Only 3-Tier AI Engine Status Modal (v0.8.2) -->
+  <!-- Read-Only 3-Tier AI Engine Status Modal (v0.8.3) -->
   <div id="ai-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
     <div class="modal-card" style="max-width:540px">
       <div class="modal-header">
@@ -867,7 +888,7 @@
     </div>
   </div>
 
-  <!-- Subrogation Contract Legal Receipt Modal (v0.8.2) -->
+  <!-- Subrogation Contract Legal Receipt Modal (v0.8.3) -->
   <div id="subrogation-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subrogation-modal-title">
     <div class="modal-card" style="max-width:680px">
       <div class="modal-header">
@@ -885,13 +906,13 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=0.8.2"></script>
-  <script src="js/ai-client.js?v=0.8.2"></script>
-  <script src="js/netting-engine.js?v=0.8.2"></script>
-  <script src="js/storage.js?v=0.8.2"></script>
-  <script src="js/graph.js?v=0.8.2"></script>
-  <script src="js/agent-orchestrator.js?v=0.8.2"></script>
-  <script src="js/app.js?v=0.8.2"></script>
-  <script src="js/copilot.js?v=0.8.2"></script>
+  <script src="js/data.js?v=0.8.3"></script>
+  <script src="js/ai-client.js?v=0.8.3"></script>
+  <script src="js/netting-engine.js?v=0.8.3"></script>
+  <script src="js/storage.js?v=0.8.3"></script>
+  <script src="js/graph.js?v=0.8.3"></script>
+  <script src="js/agent-orchestrator.js?v=0.8.3"></script>
+  <script src="js/app.js?v=0.8.3"></script>
+  <script src="js/copilot.js?v=0.8.3"></script>
 </body>
 </html>

@@ -69,7 +69,24 @@
     }, 1500);
   }
 
+  function notifyClientChanged() {
+    try {
+      global.dispatchEvent(new CustomEvent("clearloop:client-changed", { detail: { clientId: activeClientId } }));
+    } catch (_) {}
+  }
+
+  function setActiveClient(clientId) {
+    if (!clientId) return;
+    const exists = state.companies.some((c) => c.id === clientId);
+    if (!exists) return;
+    activeClientId = clientId;
+    renderClient();
+    renderVerificationStatus();
+    notifyClientChanged();
+  }
+
   global.ClearLoop.getLiveContext = function () { return { state: state, activeClientId: activeClientId }; };
+  global.ClearLoop.setActiveClient = setActiveClient;
 
   function saveState() {
     Storage.persist(state).catch(function () {});
@@ -163,7 +180,7 @@
 
   function switchView(viewName, clientId) {
     activeView = viewName;
-    if (clientId) activeClientId = clientId;
+    if (clientId && clientId !== activeClientId) { activeClientId = clientId; notifyClientChanged(); }
     document.querySelectorAll(".nav-tab").forEach(function (btn) {
       const isMatch = btn.dataset.view === viewName;
       btn.classList.toggle("active", isMatch);
@@ -192,6 +209,11 @@
         crumb: "AI Risk & Underwriter",
         title: "AI Verification, NBFC Underwriter & Profit Optimizer",
         sub: "3-Tier AI Failover (Gemini → Groq → OpenRouter) + Official Indian GSTIN Luhn mod-36 Checksum Validator"
+      },
+      verification: {
+        crumb: "Verification Status",
+        title: "Verification Status & Live Checkpoints",
+        sub: "Track cleared and remaining compliance, invoice audit, credit bureau, and settlement checkpoints per client"
       }
     }[viewName] || { crumb: "Dashboard", title: "ClearLoop", sub: "" };
     const bc = document.getElementById("breadcrumb-current");
@@ -848,6 +870,159 @@
     );
   }
 
+  function computeVerificationCheckpoints(targetClientId) {
+    const cMap = companyMap();
+    const cid = (targetClientId && cMap[targetClientId]) ? targetClientId : (cMap[activeClientId] ? activeClientId : (state.companies[0] ? state.companies[0].id : ""));
+    const client = cMap[cid] || { id: "", name: "Unknown", shortName: "Client", gstin: "", sector: "" };
+
+    const gstCheck = (Engine && typeof Engine.validateGSTIN === "function" && client.gstin)
+      ? Engine.validateGSTIN(client.gstin)
+      : { valid: Boolean(client.gstin && client.gstin.length === 15) };
+
+    const scores = (Engine && typeof Engine.computeB2BCreditScores === "function")
+      ? Engine.computeB2BCreditScores(state.companies, state.invoices, state.settlements, state.bridgeLoans)
+      : {};
+    const cibil = scores[client.id] || { score: 0, tier: "C", creditLimit: 0 };
+
+    const clientInvs = (state.invoices || []).filter((i) => (i.fromId === client.id || i.toId === client.id) && i.status !== "REJECTED");
+    const pendingApprovalInvs = clientInvs.filter((i) => i.status === "PENDING_APPROVAL");
+    const openPayables = clientInvs.filter((i) => i.fromId === client.id && i.remainingAmount > 0.005);
+
+    const hasSettlement = (state.settlements || []).some((s) => (s.cycleNodes || []).includes(client.id)) || (state.settlements || []).length > 0;
+    const hasBridgeOrCleared = openPayables.length === 0 || (state.bridgeLoans || []).length > 0;
+
+    const checkpoints = [
+      {
+        id: "gstin",
+        title: "GSTIN Checksum & Tax Identity",
+        cleared: Boolean(gstCheck.valid),
+        detail: gstCheck.valid
+          ? ("Verified 15-char GSTIN (" + client.gstin + ")")
+          : ("Missing or invalid GSTIN format" + (client.gstin ? " (" + client.gstin + ")" : "")),
+        actionLabel: "Open Client Portal",
+        actionView: "client"
+      },
+      {
+        id: "kyc",
+        title: "Corporate Pool KYC & Ledger Enrollment",
+        cleared: Boolean(client.id && client.name && client.sector),
+        detail: client.id ? ("Enrolled in ClearLoop pool · Sector: " + (client.sector || "B2B")) : "Complete corporate registration",
+        actionLabel: "Register Company",
+        actionView: "register"
+      },
+      {
+        id: "approvals",
+        title: "Uploaded Invoices & Challans Audited",
+        cleared: pendingApprovalInvs.length === 0,
+        detail: pendingApprovalInvs.length === 0
+          ? ("All " + clientInvs.length + " active invoice(s) approved on graph")
+          : (pendingApprovalInvs.length + " uploaded bill(s) waiting in Pending Approval"),
+        actionLabel: "Review Approvals",
+        actionView: "admin"
+      },
+      {
+        id: "cibil",
+        title: "B2B CIBIL Credit Bureau Score (≥ 750)",
+        cleared: Number(cibil.score || 0) >= 750,
+        detail: "Live B2B CIBIL: " + (cibil.score || 0) + "/900 (Tier " + (cibil.tier || "—") + ") · Limit " + formatINR(cibil.creditLimit || 0),
+        actionLabel: "Run AI Underwriter",
+        actionView: "ai"
+      },
+      {
+        id: "netting",
+        title: "Multilateral Zero-Cash Netting Cycle",
+        cleared: Boolean(hasSettlement),
+        detail: hasSettlement
+          ? ((state.settlements || []).length + " zero-cash settlement cycle(s) executed on ledger")
+          : "No closed-loop zero-cash netting cycle executed yet",
+        actionLabel: "Run Auto-Clear Loops",
+        actionView: "admin"
+      },
+      {
+        id: "protection",
+        title: "NBFC Escrow / Trade Credit Protection",
+        cleared: Boolean(hasBridgeOrCleared),
+        detail: hasBridgeOrCleared
+          ? (openPayables.length === 0 ? "All payables cleared with ₹0 overdue balance" : ((state.bridgeLoans || []).length + " NBFC closed-loop bridge loan(s) active"))
+          : (openPayables.length + " open payable(s) remaining — run Payday Clearing or bridge open chains"),
+        actionLabel: "Open Admin Clearing",
+        actionView: "admin"
+      }
+    ];
+
+    const clearedCount = checkpoints.filter((cp) => cp.cleared).length;
+    const totalCount = checkpoints.length;
+    const remainingCount = totalCount - clearedCount;
+    const percent = totalCount > 0 ? Math.round((clearedCount / totalCount) * 100) : 0;
+    return { company: client, checkpoints, clearedCount, remainingCount, totalCount, percent };
+  }
+
+  global.ClearLoop.getVerificationCheckpoints = computeVerificationCheckpoints;
+
+  function renderVerificationStatus() {
+    const vp = computeVerificationCheckpoints(activeClientId);
+
+    // 1. Update Sidebar Verification Status card
+    const ratioEl = document.getElementById("sv-ratio-pill");
+    const fillEl = document.getElementById("sv-bar-fill");
+    const clEl = document.getElementById("sv-cleared-num");
+    const remEl = document.getElementById("sv-remaining-num");
+    const hintEl = document.getElementById("sv-client-hint");
+    if (ratioEl) ratioEl.textContent = vp.clearedCount + " / " + vp.totalCount;
+    if (fillEl) fillEl.style.width = vp.percent + "%";
+    if (clEl) clEl.textContent = String(vp.clearedCount);
+    if (remEl) remEl.textContent = String(vp.remainingCount);
+    if (hintEl) hintEl.textContent = "Client: " + (vp.company.shortName || vp.company.name);
+
+    // 2. Update Verification Status view (#view-verification)
+    const sel = document.getElementById("verify-client-selector");
+    if (sel) {
+      sel.innerHTML = state.companies.map((c) =>
+        "<option value='" + c.id + "'" + (c.id === vp.company.id ? " selected" : "") + ">" +
+        escapeHtml(c.name) + " (" + escapeHtml(c.gstin) + ")</option>"
+      ).join("");
+    }
+    const setTxt = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
+    setTxt("vp-cleared-val", vp.clearedCount + " / " + vp.totalCount);
+    setTxt("vp-remaining-val", String(vp.remainingCount));
+    setTxt("vp-percent-val", vp.percent + "%");
+    setTxt("vp-status-val", vp.remainingCount === 0 ? "Fully Verified" : "Action Needed");
+
+    const badge = document.getElementById("vp-summary-badge");
+    if (badge) {
+      badge.textContent = vp.clearedCount + " Cleared · " + vp.remainingCount + " Remaining";
+      badge.className = "badge " + (vp.remainingCount === 0 ? "badge-settled" : "badge-partial");
+    }
+    const bar = document.getElementById("vp-progress-fill");
+    if (bar) bar.style.width = vp.percent + "%";
+
+    const listEl = document.getElementById("verification-checkpoints-list");
+    if (listEl) {
+      listEl.innerHTML = vp.checkpoints.map((cp, idx) =>
+        "<div class='verify-cp-item " + (cp.cleared ? "verify-cp-cleared" : "verify-cp-remaining") + "'>" +
+          "<div class='verify-cp-icon' aria-hidden='true'>" + (cp.cleared ? "✓" : (idx + 1)) + "</div>" +
+          "<div class='verify-cp-body'>" +
+            "<div class='verify-cp-title-row'>" +
+              "<strong>" + escapeHtml(cp.title) + "</strong>" +
+              "<span class='badge " + (cp.cleared ? "badge-settled" : "badge-partial") + "'>" + (cp.cleared ? "CLEARED" : "REMAINING") + "</span>" +
+            "</div>" +
+            "<div class='verify-cp-detail'>" + escapeHtml(cp.detail) + "</div>" +
+          "</div>" +
+          (!cp.cleared
+            ? "<button type='button' class='btn btn-outline btn-xs vp-action-btn' data-target-view='" + cp.actionView + "'>" + escapeHtml(cp.actionLabel) + "</button>"
+            : "<span class='vp-done-tag'>Verified</span>") +
+        "</div>"
+      ).join("");
+
+      listEl.querySelectorAll(".vp-action-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const v = btn.dataset.targetView;
+          if (v) switchView(v);
+        });
+      });
+    }
+  }
+
   function renderAll() {
     updateDbBadge();
     updateNavBadge();
@@ -855,6 +1030,7 @@
     renderClient();
     renderRegister();
     renderAiCompanySelect();
+    renderVerificationStatus();
   }
 
   function ingestBulkText(rawText, filename) {
@@ -1045,7 +1221,11 @@
       }, 2500);
     });
 
-    document.getElementById("client-selector").addEventListener("change", (e) => { activeClientId = e.target.value; renderClient(); });
+    document.getElementById("client-selector").addEventListener("change", (e) => { setActiveClient(e.target.value); });
+    const verifyClientSel = document.getElementById("verify-client-selector");
+    if (verifyClientSel) {
+      verifyClientSel.addEventListener("change", (e) => { setActiveClient(e.target.value); });
+    }
 
     document.getElementById("invoice-form").addEventListener("submit", function (e) {
       e.preventDefault();
