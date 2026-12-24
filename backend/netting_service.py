@@ -1,4 +1,4 @@
-"""ClearLoop v0.2.0 — Python Multilateral Debt Netting Service.
+"""Money Routing v0.2.0 — Python Multilateral Debt Netting Service.
 
 Mirrors js/netting-engine.js including working capital savings and CSV ingestion.
 """

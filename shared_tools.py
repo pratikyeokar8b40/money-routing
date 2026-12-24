@@ -1,5 +1,5 @@
 """
-ClearLoop v0.8.4 — Shared AI Agent Tools (`shared_tools.py`)
+Money Routing v0.8.5 — Shared AI Agent Tools (`shared_tools.py`)
 ============================================================
 Exposes EVERY deterministic math, regex, checksum, document-verification,
 multilateral netting, and underwriting function from `backend/ai_engine.py`
@@ -112,9 +112,11 @@ class AutoClearInput(BaseModel):
 
 
 class WorkingCapitalInput(BaseModel):
-    gross_debt_cleared_lakhs: float = Field(..., description="Total gross B2B debt extinguished in INR Lakhs.")
-    cost_of_capital_pct: float = Field(default=14.0, description="Annual SME working capital borrowing rate (%).")
-    days_saved: int = Field(default=45, description="Average receivable days unlocked.")
+    open_gross: float = Field(..., description="Current open gross obligations in INR Lakhs.")
+    clearable_gross: float = Field(..., description="Currently clearable zero-cash loop debt in INR Lakhs.")
+    cleared_total: float = Field(..., description="Total gross debt already extinguished in INR Lakhs.")
+    annual_rate: float = Field(default=0.12, description="Annual SME working capital rate as decimal (e.g. 0.12 for 12%).")
+    dso_days: int = Field(default=60, description="Days Sales Outstanding (DSO) unlocked (default 60).")
 
 
 class UnderwriteInput(BaseModel):
@@ -188,7 +190,7 @@ def validate_indian_gstin_tool(gstin: str) -> dict[str, Any]:
     """
     When to Use:
         Call FIRST whenever checking if an invoice or company GSTIN is authentic.
-        Runs ClearLoop's canonical `GSTIN_REGEX`, 37 official Indian `GST_STATE_CODES`,
+        Runs Money Routing's canonical `GSTIN_REGEX`, 37 official Indian `GST_STATE_CODES`,
         `PAN_ENTITY_TYPES` decoder, and Luhn mod-36 checksum formula.
 
     Args:
@@ -313,16 +315,18 @@ def execute_multilateral_netting_tool(companies: list[dict[str, Any]], invoices:
 # ------------------------------------------------------------------------------
 @tool("compute_working_capital_impact_tool", args_schema=WorkingCapitalInput)
 def compute_working_capital_impact_tool(
-    gross_debt_cleared_lakhs: float,
-    cost_of_capital_pct: float = 14.0,
-    days_saved: int = 45,
+    open_gross: float,
+    clearable_gross: float,
+    cleared_total: float,
+    annual_rate: float = 0.12,
+    dso_days: int = 60,
 ) -> dict[str, Any]:
     """
     When to Use:
-        Call to calculate exact working capital freed and SME borrowing interest saved
-        from zero-cash multilateral clearing.
+        Call to calculate exact cleared %, clearable %, and annualized SME working capital
+        interest saved from zero-cash multilateral clearing.
     """
-    res = _backend_working_capital_impact(gross_debt_cleared_lakhs, cost_of_capital_pct, days_saved)
+    res = _backend_working_capital_impact(open_gross, clearable_gross, cleared_total, annual_rate, dso_days)
     return {"model": NETTING_API_KEY, **res}
 
 
@@ -340,7 +344,7 @@ def evaluate_b2b_cibil_and_nbfc_tool(
 ) -> dict[str, Any]:
     """
     When to Use:
-        Call to underwrite an open-chain debtor using ClearLoop's AI/deterministic credit
+        Call to underwrite an open-chain debtor using Money Routing's AI/deterministic credit
         engine, compute B2B CIBIL (300-900), and determine Partner NBFC bridge eligibility (>=750).
     """
     res = _backend_underwrite_company({

@@ -1,9 +1,9 @@
 """
-ClearLoop — Invoice, Delivery Challan & Balance Sheet RAG Pipeline (`rag.py`)
+Money Routing — Invoice, Delivery Challan & Balance Sheet RAG Pipeline (`rag.py`)
 =============================================================================
 Indexes uploaded B2B PDFs (GST invoices, delivery challans, e-Way bills,
 corporate balance sheets, and subrogation contracts) into a local Chroma
-vector store so ClearLoop AI agents can retrieve grounded evidence.
+vector store so Money Routing AI agents can retrieve grounded evidence.
 """
 
 from llm import API_KEY, run_llm
@@ -19,7 +19,7 @@ except ImportError:
     from langchain_classic.chains import RetrievalQA
 
 
-# Embeddings model for ClearLoop B2B financial documents
+# Embeddings model for Money Routing B2B financial documents
 embeddings = HuggingFaceEmbeddings(
     model_name="sentence-transformers/all-MiniLM-L6-v2"
 )
@@ -33,7 +33,7 @@ vector_store = Chroma(
 
 def process_pdf(file_path: str = "sample_invoice.pdf") -> dict:
     """
-    Loads a ClearLoop B2B PDF (GST invoice, delivery challan, or balance sheet),
+    Loads a Money Routing B2B PDF (GST invoice, delivery challan, or balance sheet),
     splits it into overlapping 500-char chunks, and stores them in `./vector_db`.
     """
     loader = PyPDFLoader(file_path)
@@ -66,7 +66,7 @@ def retrieve_clearloop_docs(query: str, k: int = 3) -> list[str]:
 
 def ask_query(query: str) -> dict:
     """
-    Runs a RetrievalQA chain over the indexed ClearLoop financial documents
+    Runs a RetrievalQA chain over the indexed Money Routing financial documents
     using `run_llm` (configured with `API_KEY` in `llm.py`).
     """
     retriever = vector_store.as_retriever(search_kwargs={"k": 3})
@@ -78,4 +78,4 @@ def ask_query(query: str) -> dict:
 
 
 if __name__ == "__main__":
-    print("ClearLoop RAG module ready (collection: clearloop_docs_collection).")
+    print("Money Routing RAG module ready (collection: clearloop_docs_collection).")

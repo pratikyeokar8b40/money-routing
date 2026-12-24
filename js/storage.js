@@ -1,4 +1,4 @@
-/* ClearLoop v0.4.0 — Unified Storage Adapter (SQLite API, Cloud Supabase, LocalStorage) */
+/* Money Routing v0.4.0 — Unified Storage Adapter (SQLite API, Cloud Supabase, LocalStorage) */
 (function (global) {
   "use strict";
 

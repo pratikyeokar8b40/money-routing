@@ -1,4 +1,4 @@
-// ClearLoop v0.6.5 — Vercel Serverless 3-Tier AI Router (Gemini -> Groq -> OpenRouter)
+// Money Routing v0.6.5 — Vercel Serverless 3-Tier AI Router (Gemini -> Groq -> OpenRouter)
 const GSTIN_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 const STATE_MAP = {
@@ -158,7 +158,7 @@ module.exports = async (req, res) => {
   }
 
   const gstinCheck = body.taxNumber ? validateGstin(body.taxNumber) : null;
-  let sys = "You are ClearLoop's Indian B2B FinTech AI Auditor & Credit Underwriter. Respond strictly in valid JSON.";
+  let sys = "You are Money Routing's Indian B2B FinTech AI Auditor & Credit Underwriter. Respond strictly in valid JSON.";
   if (action === "verify-invoice") {
     sys += ' Return JSON with keys: verdict ("VERIFIED"|"REVIEW"|"HIGH_RISK"), confidence (0-100), flags (string[]), summary (string).';
   } else if (action === "underwrite") {

@@ -1,4 +1,4 @@
-/* ClearLoop v0.6.3 — Full Controller: Payday Clearing, NBFC Bridge Chains, B2B Credit Bureau & Economics */
+/* Money Routing v0.6.3 — Full Controller: Payday Clearing, NBFC Bridge Chains, B2B Credit Bureau & Economics */
 (function (global) {
   "use strict";
 
@@ -203,7 +203,7 @@
       register: {
         crumb: "Register Company",
         title: "Corporate Onboarding",
-        sub: "Enroll a new B2B enterprise into the ClearLoop multilateral clearing & credit pool"
+        sub: "Enroll a new B2B enterprise into the Money Routing multilateral clearing & credit pool"
       },
       ai: {
         crumb: "AI Risk & Underwriter",
@@ -215,7 +215,7 @@
         title: "Verification Status & Live Checkpoints",
         sub: "Track cleared and remaining compliance, invoice audit, credit bureau, and settlement checkpoints per client"
       }
-    }[viewName] || { crumb: "Dashboard", title: "ClearLoop", sub: "" };
+    }[viewName] || { crumb: "Dashboard", title: "Money Routing", sub: "" };
     const bc = document.getElementById("breadcrumb-current");
     const pt = document.getElementById("page-title");
     const ps = document.getElementById("page-subtitle");
@@ -906,7 +906,7 @@
         id: "kyc",
         title: "Corporate Pool KYC & Ledger Enrollment",
         cleared: Boolean(client.id && client.name && client.sector),
-        detail: client.id ? ("Enrolled in ClearLoop pool · Sector: " + (client.sector || "B2B")) : "Complete corporate registration",
+        detail: client.id ? ("Enrolled in Money Routing pool · Sector: " + (client.sector || "B2B")) : "Complete corporate registration",
         actionLabel: "Register Company",
         actionView: "register"
       },
@@ -1294,7 +1294,7 @@
       reader.readAsText(file);
     });
     document.getElementById("btn-download-csv-template").addEventListener("click", () => {
-      downloadFile("clearloop-invoice-template.csv", SeedData.CSV_TEMPLATE, "text/csv;charset=utf-8");
+      downloadFile("money-routing-invoice-template.csv", SeedData.CSV_TEMPLATE, "text/csv;charset=utf-8");
       showToast("Downloaded CSV template.");
     });
     document.getElementById("btn-load-sample-csv").addEventListener("click", () => {
@@ -1306,10 +1306,10 @@
     document.getElementById("cert-modal").addEventListener("click", (e) => { if (e.target.id === "cert-modal") closeCertificateModal(); });
     document.getElementById("btn-download-cert").addEventListener("click", function () {
       if (!activeCertSettlement) return;
-      const doc = "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'/><title>ClearLoop Certificate " +
+      const doc = "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'/><title>Money Routing Certificate " +
         activeCertSettlement.id + "</title></head><body style='max-width:820px;margin:28px auto;padding:0 16px'>" +
         Engine.buildCertificateHtml(activeCertSettlement, companyMap()) + "</body></html>";
-      downloadFile("ClearLoop-Certificate-" + activeCertSettlement.id + ".html", doc, "text/html;charset=utf-8");
+      downloadFile("Money-Routing-Certificate-" + activeCertSettlement.id + ".html", doc, "text/html;charset=utf-8");
       showToast("Certificate downloaded!");
     });
 
@@ -1333,7 +1333,7 @@
       saveState();
       graphView.resetLayout();
       e.target.reset();
-      showToast(name + " registered into the ClearLoop pool!");
+      showToast(name + " registered into the Money Routing pool!");
       switchView("client", newId);
     });
 
@@ -1514,7 +1514,7 @@
 
 
     /* =========================================================
-       CLEARLOOP v0.7.0 — 4-AGENT AUTONOMOUS CLEARING CONTROLLER
+       MONEY ROUTING v0.7.0 — 4-AGENT AUTONOMOUS CLEARING CONTROLLER
     ========================================================== */
     function appendAgentLog(tag, level, message) {
       const stream = document.getElementById("agent-log-stream");
@@ -1581,7 +1581,7 @@
         "    <div><div class='sub-field-label'>Issued Timestamp (UTC)</div><div class='sub-field-val'>" + escapeHtml(c.timestamp) + "</div></div>" +
         "  </div>" +
         "  <div class='sub-clause'>" +
-        "    <strong>Legal Transfer &amp; Auto-Intercept Clause:</strong> Upon NBFC/Insured settlement of invoice <strong>" + escapeHtml(c.invoiceNumber) + "</strong>, all recovery rights stand legally subrogated to <strong>" + escapeHtml(c.nbfcPartner) + "</strong> &amp; ClearLoop Protection Pool under Section 140 of the Indian Contract Act, 1872. Future receivables credited to <strong>" + escapeHtml(c.debtor) + "</strong> inside ClearLoop are automatically intercepted toward principal + " + escapeHtml(c.nbfcRate) + " bridge fee (overdue penalty: " + escapeHtml(c.latePenalty) + ")." +
+        "    <strong>Legal Transfer &amp; Auto-Intercept Clause:</strong> Upon NBFC/Insured settlement of invoice <strong>" + escapeHtml(c.invoiceNumber) + "</strong>, all recovery rights stand legally subrogated to <strong>" + escapeHtml(c.nbfcPartner) + "</strong> &amp; Money Routing Protection Pool under Section 140 of the Indian Contract Act, 1872. Future receivables credited to <strong>" + escapeHtml(c.debtor) + "</strong> inside Money Routing are automatically intercepted toward principal + " + escapeHtml(c.nbfcRate) + " bridge fee (overdue penalty: " + escapeHtml(c.latePenalty) + ")." +
         "  </div>" +
         "</div>"
       );
@@ -1699,7 +1699,7 @@
       btnDownloadSub.addEventListener("click", function () {
         const c = activeSubrogationList[activeSubrogationIdx];
         if (!c) return;
-        const docHtml = "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>" + c.contractId + " Subrogation Receipt</title><style>body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:20px;color:#0f172a}.sub-receipt-card{border:1px solid #cbd5e1;border-radius:12px;padding:24px}.sub-receipt-top{display:flex;justify-content:space-between;border-bottom:1px dashed #cbd5e1;padding-bottom:12px;margin-bottom:16px}.sub-contract-id{font-family:monospace;font-size:20px;font-weight:700;color:#059669}.sub-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}.sub-field-label{font-size:11px;text-transform:uppercase;color:#64748b}.sub-field-val{font-size:14px;font-weight:600}.sub-clause{background:#ecfdf5;border-left:4px solid #10b981;padding:12px;font-size:13px;line-height:1.5}</style></head><body><h1>ClearLoop Legal Subrogation Receipt</h1>" + buildSubrogationHtml(c) + "</body></html>";
+        const docHtml = "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>" + c.contractId + " Subrogation Receipt</title><style>body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:20px;color:#0f172a}.sub-receipt-card{border:1px solid #cbd5e1;border-radius:12px;padding:24px}.sub-receipt-top{display:flex;justify-content:space-between;border-bottom:1px dashed #cbd5e1;padding-bottom:12px;margin-bottom:16px}.sub-contract-id{font-family:monospace;font-size:20px;font-weight:700;color:#059669}.sub-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}.sub-field-label{font-size:11px;text-transform:uppercase;color:#64748b}.sub-field-val{font-size:14px;font-weight:600}.sub-clause{background:#ecfdf5;border-left:4px solid #10b981;padding:12px;font-size:13px;line-height:1.5}</style></head><body><h1>Money Routing Legal Subrogation Receipt</h1>" + buildSubrogationHtml(c) + "</body></html>";
         downloadFile(c.contractId + "-subrogation-receipt.html", docHtml, "text/html");
       });
     }

@@ -1,4 +1,4 @@
-/* ClearLoop v0.6.0 — DropX Admin SaaS UI Design System (Light & Dark Mode) */
+/* Money Routing v0.6.0 — DropX Admin SaaS UI Design System (Light & Dark Mode) */
 :root {
   --background: #f9fafb;
   --foreground: #111827;
@@ -1616,7 +1616,7 @@ body {
 
 
 /* =========================================================
-   CLEARLOOP v0.7.0 — 4-AGENT AUTONOMOUS CLEARING UI
+   MONEY ROUTING v0.7.0 — 4-AGENT AUTONOMOUS CLEARING UI
 ========================================================= */
 .page-header {
   display: flex;
@@ -1896,7 +1896,7 @@ body {
 
 
 /* =========================================================
-   CLEARLOOP v0.7.1 — TARGETED UI/UX POLISH & OVERFLOW FIXES
+   MONEY ROUTING v0.7.1 — TARGETED UI/UX POLISH & OVERFLOW FIXES
 ========================================================= */
 /* 1. Client Portal Form Overflow Fix */
 .client-workspace {
@@ -1974,7 +1974,7 @@ body {
 
 
 /* =========================================================
-   CLEARLOOP v0.8.0 — UNDO BUTTON & PENDING APPROVALS QUEUE
+   MONEY ROUTING v0.8.0 — UNDO BUTTON & PENDING APPROVALS QUEUE
 ========================================================= */
 .btn-undo-pill {
   font-weight: 600;
@@ -2046,7 +2046,7 @@ body {
 
 
 /* =========================================================
-   CLEARLOOP v0.8.1 — PROCESSING LOADER OVERLAY (2-3s UX)
+   MONEY ROUTING v0.8.1 — PROCESSING LOADER OVERLAY (2-3s UX)
 ========================================================= */
 .cl-loader-overlay {
   position: fixed;
@@ -2107,7 +2107,7 @@ body {
 
 
 /* =========================================================
-   CLEARLOOP v0.8.2 — FLOATING COPILOT MINI CHATBOT WIDGET
+   MONEY ROUTING v0.8.2 — FLOATING COPILOT MINI CHATBOT WIDGET
 ========================================================= */
 .cl-copilot-root {
   position: fixed;

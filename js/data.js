@@ -1,4 +1,4 @@
-/* ClearLoop v0.2.0 — Pre-seeded Indian B2B Clearing Pool + Sample ERP CSV */
+/* Money Routing v0.2.0 — Pre-seeded Indian B2B Clearing Pool + Sample ERP CSV */
 (function (global) {
   "use strict";
 

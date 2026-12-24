@@ -1,16 +1,16 @@
-# ClearLoop — B2B Multilateral Clearinghouse, NBFC Bridge & AI Credit Engine
+# Money Routing — B2B Multilateral Clearinghouse, NBFC Bridge & AI Credit Engine
 
-**Version:** `0.8.4`  
+**Version:** `0.8.5`  
 **Domain:** B2B FinTech · Multilateral Debt Netting · NBFC LSP · Indian GSTIN Verification · AI Credit Bureau  
 
-ClearLoop unlocks trapped B2B working capital using a **3-Layer Clearing & Credit Architecture** backed by a **3-Tier AI Risk & Underwriting Engine**:
+Money Routing unlocks trapped B2B working capital using a **3-Layer Clearing & Credit Architecture** backed by a **3-Tier AI Risk & Underwriting Engine**:
 1. **Zero-Cash Closed Loops (`A → B → C → A`):** Pure multilateral debt netting with ₹0 cash movement.
 2. **NBFC Bridge-Financed Open Chains (`A → B → C → D`):** Originates one closed-loop escrow loan from a partner NBFC / Small Finance Bank to `A` (disbursed directly to `D`), clearing the entire chain with a **2x–5x Capital Multiplier**.
 3. **Protection Premium Pool + AI B2B Credit Bureau ("CIBIL for B2B"):** Enterprises pay a risk-tiered protection premium for on-time settlement on **30th-of-Month Payday Clearing Runs**, while AI audits invoices, GSTINs, and balance sheets.
 
 ---
 
-## What's New in v0.8.4
+## What's New in v0.8.5
 
 - **3-Tier AI Failover Backend (`backend/ai_engine.py` + `api/ai.js`):**
   - **Tier 1:** Google Gemini (`gemini-2.5-flash` via AI Studio) — Multimodal Vision (PDF/Image invoice & balance sheet OCR) + structured JSON.

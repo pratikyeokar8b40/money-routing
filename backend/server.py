@@ -1,4 +1,4 @@
-"""ClearLoop v0.8.4 — Live Local HTTP + Persistent DB + 3-Tier AI Verification Server."""
+"""Money Routing v0.8.5 — Live Local HTTP + Persistent DB + 3-Tier AI Verification Server."""
 
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ def make_handler(store: Any):
                     200,
                     {
                         "status": "ok",
-                        "service": "ClearLoop",
+                        "service": "Money Routing",
                         "version": version,
                         "backend": backend_name,
                         "ai": get_ai_status(),
@@ -150,8 +150,8 @@ def create_server(host: str = "0.0.0.0", port: int = 8000, store: Any = None) ->
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
     srv = create_server("0.0.0.0", port)
-    print(f"ClearLoop v0.8.4 running at http://localhost:{port}")
+    print(f"Money Routing v0.8.5 running at http://localhost:{port}")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
-        print("\nShutting down ClearLoop server.")
+        print("\nShutting down Money Routing server.")

@@ -1,14 +1,14 @@
 """
-ClearLoop v0.8.4 — Multi-Agent Orchestrator & Gradio App (`agent.py`)
+Money Routing v0.8.5 — Multi-Agent Orchestrator & Gradio App (`agent.py`)
 =====================================================================
-Merged directly into the ClearLoop main codebase (`clearloop-v0.8.4/`).
+Merged directly into the Money Routing main codebase (`clearloop-v0.8.5/`).
 Uses every deterministic math, regex, GSTIN checksum, duplicate check,
 multilateral netting, and underwriting tool from `shared_tools.py`
 (which wraps `backend/ai_engine.py` & `backend/netting_service.py`
 without removing a single line of existing math logic).
 
 How to run:
-  1. Main ClearLoop web app (zero pip dependencies):
+  1. Main Money Routing web app (zero pip dependencies):
        python run.py
   2. LangChain + Chroma RAG + Gradio Agent Console:
        pip install -r requirements-agents.txt
@@ -43,7 +43,7 @@ from shared_tools import (
 # [AI TEXT REQUIREMENTS]
 #   - Every factual claim, GSTIN verdict, CIBIL score, cycle total, and checkpoint count
 #     MUST come directly from tool outputs — never invent or estimate financial figures.
-#   - Enforce ClearLoop thresholds:
+#   - Enforce Money Routing thresholds:
 #       * Document Verification: unlock ONLY when GSTIN checksum is valid & confidence >= 85%.
 #       * Zero-Cash Netting: verify ₹0 net-balance invariance and report the 0.3% netting fee.
 #       * NBFC Underwriting: pre-approve bridge loan ONLY when B2B CIBIL >= 750.
@@ -59,8 +59,8 @@ from shared_tools import (
 tools = ALL_CLEARLOOP_TOOLS
 
 SYSTEM_PROMPT = """
-You are the ClearLoop Autonomous B2B Multilateral Clearinghouse & Verification AI Agent.
-You have direct access to ALL of ClearLoop's deterministic math, regex, checksum, netting,
+You are the Money Routing Autonomous B2B Multilateral Clearinghouse & Verification AI Agent.
+You have direct access to ALL of Money Routing's deterministic math, regex, checksum, netting,
 underwriting, and RAG tools so you can verify documents and compute exact figures on your own.
 
 Follow these steps in order depending on the user's request:
@@ -95,7 +95,7 @@ USER_PROMPT_TEMPLATE = (
 )
 
 AI_PROMPT_TEMPLATE = (
-    "### ClearLoop AI Report for {company_name}\n"
+    "### Money Routing AI Report for {company_name}\n"
     "- **Document & GSTIN Verification:** {verification_summary}\n"
     "- **Zero-Cash Netting & Math:** {netting_summary}\n"
     "- **B2B CIBIL & NBFC Underwriting:** {nbfc_summary}\n"
@@ -120,7 +120,7 @@ def run_agent(
     gstin: str = "07AAACB2894G1Z1",
     user_request: str = "Verify my GSTIN checksum, check how many verification checkpoints are cleared vs remaining, and evaluate my B2B CIBIL & NBFC eligibility.",
 ) -> str:
-    """Runs the ClearLoop LangChain agent with personalized client context."""
+    """Runs the Money Routing LangChain agent with personalized client context."""
     agent = build_clearloop_agent()
     user_prompt = USER_PROMPT_TEMPLATE.format(
         company_name=company_name,
@@ -146,11 +146,11 @@ def handle_pdf_upload(pdf_file) -> str:
 
 
 def deploy_agent() -> None:
-    """Launches the ClearLoop AI Agent & RAG Gradio interface."""
+    """Launches the Money Routing AI Agent & RAG Gradio interface."""
     import gradio as gr
 
-    with gr.Blocks(title="ClearLoop v0.8.4 — AI Agent & Document Verification Console") as iface:
-        gr.Markdown("## ClearLoop v0.8.4 — Multi-Agent Clearinghouse & Verification Console")
+    with gr.Blocks(title="Money Routing v0.8.5 — AI Agent & Document Verification Console") as iface:
+        gr.Markdown("## Money Routing v0.8.5 — Multi-Agent Clearinghouse & Verification Console")
         gr.Markdown(
             "All 13 deterministic math, regex, GSTIN checksum, netting, and underwriting tools "
             "from `backend/` are wired into `shared_tools.py`. Set `API_KEY` in `llm.py` (or `.env.local`)."
@@ -168,7 +168,7 @@ def deploy_agent() -> None:
         )
 
         with gr.Row():
-            run_btn = gr.Button("Run ClearLoop AI Agent", variant="primary")
+            run_btn = gr.Button("Run Money Routing AI Agent", variant="primary")
             pdf_upload = gr.File(label="Upload Invoice / Challan PDF (RAG)", file_types=[".pdf"])
             index_btn = gr.Button("Index PDF into Chroma RAG")
 

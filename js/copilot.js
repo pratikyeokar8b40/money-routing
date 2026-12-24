@@ -1,4 +1,4 @@
-/* ClearLoop v0.8.3 — Client-Personalized Floating "ClearLoop Copilot" Mini Chatbot Widget
+/* Money Routing v0.8.3 — Client-Personalized Floating "Money Routing Copilot" Mini Chatbot Widget
  * 100% client-side, live state-aware, per-client customized, with realistic thinking delay.
  */
 (function (global) {
@@ -164,7 +164,7 @@
     // 6. Netting / Loop / Cycle
     if (/\b(netting|loop|loops|cycle|cycles|zero|cash)\b/.test(q)) {
       return (
-        "<strong>Zero-Cash Multilateral Netting for " + escapeHtml(company.shortName) + ":</strong> ClearLoop's DFS engine detects closed B2B debt loops (<code>A → B → C → A</code>) and cancels the bottleneck amount across every hop simultaneously using <strong>₹0 bank cash</strong>, charging only a <strong>0.3%</strong> netting fee with verified net-balance invariance."
+        "<strong>Zero-Cash Multilateral Netting for " + escapeHtml(company.shortName) + ":</strong> Money Routing's DFS engine detects closed B2B debt loops (<code>A → B → C → A</code>) and cancels the bottleneck amount across every hop simultaneously using <strong>₹0 bank cash</strong>, charging only a <strong>0.3%</strong> netting fee with verified net-balance invariance."
       );
     }
 
@@ -185,13 +185,13 @@
     // 9. Greeting
     if (/^(hi|hello|hey|namaste|good morning|good evening)\b/.test(q)) {
       return (
-        "Hello from <strong>" + escapeHtml(company.shortName) + "'s ClearLoop Copilot</strong>! You currently have <strong>" + openRecv.length + "</strong> open receivable(s) and <strong>" + openPay.length + "</strong> open payable(s). Tap a quick chip below or ask me about due dates, verification checkpoints, or B2B CIBIL."
+        "Hello from <strong>" + escapeHtml(company.shortName) + "'s Money Routing Copilot</strong>! You currently have <strong>" + openRecv.length + "</strong> open receivable(s) and <strong>" + openPay.length + "</strong> open payable(s). Tap a quick chip below or ask me about due dates, verification checkpoints, or B2B CIBIL."
       );
     }
 
     // 10. Fallback
     return (
-      "I'm your personalized <strong>ClearLoop Assistant</strong> for <strong>" + escapeHtml(company.name || company.shortName) + "</strong>. Ask me about:<br>" +
+      "I'm your personalized <strong>Money Routing Assistant</strong> for <strong>" + escapeHtml(company.name || company.shortName) + "</strong>. Ask me about:<br>" +
       "1. <strong>Remaining payments</strong> &amp; pending dues<br>" +
       "2. <strong>Next / last due dates</strong> on open bills<br>" +
       "3. <strong>Verification checkpoints</strong> cleared &amp; remaining<br>" +
@@ -206,12 +206,12 @@
     root.id = "cl-copilot-root";
     root.className = "cl-copilot-root";
     root.innerHTML =
-      "<div id='cl-copilot-window' class='cl-copilot-window hidden' role='dialog' aria-label='ClearLoop Copilot'>" +
+      "<div id='cl-copilot-window' class='cl-copilot-window hidden' role='dialog' aria-label='Money Routing Copilot'>" +
       "  <div class='cl-copilot-header'>" +
       "    <div class='cl-copilot-hdr-left'>" +
       "      <span class='cl-copilot-online-dot'></span>" +
       "      <div>" +
-      "        <div class='cl-copilot-title'>ClearLoop Client Assistant • Online</div>" +
+      "        <div class='cl-copilot-title'>Money Routing Client Assistant • Online</div>" +
       "        <div id='cl-copilot-company' class='cl-copilot-sub'>Live client context</div>" +
       "      </div>" +
       "    </div>" +
@@ -228,8 +228,8 @@
       "    <button id='cl-copilot-send' type='submit' class='cl-copilot-send'>Send</button>" +
       "  </form>" +
       "</div>" +
-      "<button id='cl-copilot-fab' type='button' class='cl-copilot-fab' title='ClearLoop Copilot' aria-label='Open ClearLoop Copilot'>" +
-      "  <span class='cl-copilot-tooltip'>ClearLoop Copilot</span>" +
+      "<button id='cl-copilot-fab' type='button' class='cl-copilot-fab' title='Money Routing Copilot' aria-label='Open Money Routing Copilot'>" +
+      "  <span class='cl-copilot-tooltip'>Money Routing Copilot</span>" +
       "  <svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" +
       "    <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/>" +
       "  </svg>" +
@@ -349,7 +349,7 @@
     const initCompany = getActiveCompany(getLiveContext());
     appendMsg(
       "bot",
-      "Hi <strong>" + escapeHtml(initCompany.shortName) + "</strong>! I'm your personalized <strong>ClearLoop Copilot</strong>. Ask about your remaining payments, due dates, verification checkpoints, or B2B CIBIL eligibility."
+      "Hi <strong>" + escapeHtml(initCompany.shortName) + "</strong>! I'm your personalized <strong>Money Routing Copilot</strong>. Ask about your remaining payments, due dates, verification checkpoints, or B2B CIBIL eligibility."
     );
 
     // Sync whenever Client Portal / Verification / Admin switches active client

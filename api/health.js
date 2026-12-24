@@ -1,4 +1,4 @@
-// ClearLoop v0.8.4 — Vercel Serverless Health Check
+// Money Routing v0.8.5 — Vercel Serverless Health Check
 function envTrim(name) {
   return String(process.env[name] || "").trim();
 }
@@ -13,8 +13,8 @@ module.exports = function handler(req, res) {
   const setu = Boolean(envTrim("SETU_CLIENT_ID") && envTrim("SETU_CLIENT_SECRET"));
   res.status(200).json({
     status: "ok",
-    service: "ClearLoop",
-    version: "0.8.4",
+    service: "Money Routing",
+    version: "0.8.5",
     runtime: "vercel-serverless",
     supabaseConfigured: hasSupaUrl && hasSupaKey,
     ai: {

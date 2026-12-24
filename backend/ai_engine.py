@@ -1,4 +1,4 @@
-"""ClearLoop v0.6.0 — 3-Tier AI Failover Engine (Gemini -> Groq -> OpenRouter) + Indian GSTIN Validator."""
+"""Money Routing v0.6.0 — 3-Tier AI Failover Engine (Gemini -> Groq -> OpenRouter) + Indian GSTIN Validator."""
 
 from __future__ import annotations
 
@@ -284,7 +284,7 @@ def call_ai_router(
                     "Content-Type": "application/json",
                     "Authorization": f"Bearer {or_key}",
                     "HTTP-Referer": "https://clearloop.local",
-                    "X-Title": "ClearLoop B2B Clearinghouse",
+                    "X-Title": "Money Routing B2B Clearinghouse",
                 },
             )
             text = resp["choices"][0]["message"]["content"]
@@ -324,7 +324,7 @@ def verify_invoice_with_ai(payload: dict[str, Any]) -> dict[str, Any]:
         risk_score += 35
 
     if inv_no and inv_no.upper() in existing:
-        flags.append(f"Duplicate invoice number '{inv_no}' already exists in ClearLoop pool.")
+        flags.append(f"Duplicate invoice number '{inv_no}' already exists in Money Routing pool.")
         risk_score += 50
 
     if amount <= 0 and not file_b64:
@@ -335,7 +335,7 @@ def verify_invoice_with_ai(payload: dict[str, Any]) -> dict[str, Any]:
         risk_score += 15
 
     system_prompt = (
-        "You are a senior Indian GST & B2B Trade Credit Fraud Auditor for ClearLoop Clearinghouse. "
+        "You are a senior Indian GST & B2B Trade Credit Fraud Auditor for Money Routing Clearinghouse. "
         "Return ONLY valid JSON with keys: verdict ('VERIFIED'|'REVIEW'|'HIGH_RISK'), confidence (0-100), "
         "summary (1-2 crisp sentences), flags (array of strings), and extractedFields "
         "({invoiceNumber, taxNumber, amountLakhs, dueDate, description, gstMathValid})."
@@ -397,7 +397,7 @@ def verify_invoice_with_ai(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def underwrite_company_with_ai(payload: dict[str, Any]) -> dict[str, Any]:
-    """AI NBFC Credit Underwriter: evaluates Balance Sheet / Bank Statement + ClearLoop ledger -> B2B CIBIL & Loan Decision."""
+    """AI NBFC Credit Underwriter: evaluates Balance Sheet / Bank Statement + Money Routing ledger -> B2B CIBIL & Loan Decision."""
     company = payload.get("company") or {}
     balance = payload.get("balance") or {}
     base_score = payload.get("baseCreditScore") or {}
@@ -406,8 +406,8 @@ def underwrite_company_with_ai(payload: dict[str, Any]) -> dict[str, Any]:
     mime_type = payload.get("mimeType")
 
     system_prompt = (
-        "You are Chief Credit Officer at an Indian NBFC partnering with ClearLoop B2B Clearinghouse. "
-        "Evaluate the company's ClearLoop payment ledger and financial/banking data to decide NBFC Closed-Loop Bridge Loan eligibility. "
+        "You are Chief Credit Officer at an Indian NBFC partnering with Money Routing B2B Clearinghouse. "
+        "Evaluate the company's Money Routing payment ledger and financial/banking data to decide NBFC Closed-Loop Bridge Loan eligibility. "
         "Return ONLY valid JSON with keys: decision ('APPROVE'|'CONDITIONAL'|'REJECT'), aiCreditScore (300-900 int), "
         "tier ('AAA'|'AA'|'A'|'BBB'|'BB'), maxLoanLimitLakhs (number), recommendedAprPct (number), "
         "ratios ({dscr, currentRatio, debtToEquity, cashflowStability}), strengths (array of 2-3 strings), "
@@ -415,7 +415,7 @@ def underwrite_company_with_ai(payload: dict[str, Any]) -> dict[str, Any]:
     )
     user_prompt = (
         f"Company Profile: {json.dumps(company)}\n"
-        f"ClearLoop Ledger Position (INR Lakhs): {json.dumps(balance)}\n"
+        f"Money Routing Ledger Position (INR Lakhs): {json.dumps(balance)}\n"
         f"Current Network B2B CIBIL: {json.dumps(base_score)}\n"
         f"Submitted Balance Sheet / Bank Statement Notes:\n{fin_text or '(None provided — evaluate from ledger + attached doc)'}"
     )
@@ -460,7 +460,7 @@ def underwrite_company_with_ai(payload: dict[str, Any]) -> dict[str, Any]:
             "cashflowStability": "Strong" if score >= 760 else "Moderate" if score >= 680 else "Stressed",
         },
         "strengths": [
-            f"Verified ClearLoop settled history of ₹{settled:.1f} L with receivables coverage of ₹{receivables:.1f} L.",
+            f"Verified Money Routing settled history of ₹{settled:.1f} L with receivables coverage of ₹{receivables:.1f} L.",
             f"Eligible for closed-loop escrow bridge disbursement (funds locked to downstream supplier, zero diversion risk).",
         ],
         "risks": [
@@ -485,7 +485,7 @@ def optimize_profits_with_ai(payload: dict[str, Any]) -> dict[str, Any]:
     balances = payload.get("balances") or {}
 
     system_prompt = (
-        "You are Head of Treasury Strategy & Monetization for ClearLoop B2B Clearinghouse. "
+        "You are Head of Treasury Strategy & Monetization for Money Routing B2B Clearinghouse. "
         "Analyze the active zero-cash cycles, NBFC bridge-eligible open chains, and company B2B CIBIL scores. "
         "Return ONLY valid JSON with keys: headline (string), estimatedProfitUpliftLakhs (number), "
         "priorityActions (array of 3-4 concise actionable strings), dynamicPricingTiers (array of {tier, premiumPct, rationale}), "
@@ -528,7 +528,7 @@ def optimize_profits_with_ai(payload: dict[str, Any]) -> dict[str, Any]:
     actions.append("Shift from flat 0.75% protection premium to risk-tiered pricing (0.55% AAA → 1.35% BB) to expand pool margin by ~22%.")
 
     return {
-        "headline": f"Unlock ₹{uplift:.2f} L in immediate ClearLoop fee & NBFC commission revenue on the next 30th Payday Run.",
+        "headline": f"Unlock ₹{uplift:.2f} L in immediate Money Routing fee & NBFC commission revenue on the next 30th Payday Run.",
         "estimatedProfitUpliftLakhs": uplift,
         "priorityActions": actions,
         "dynamicPricingTiers": [

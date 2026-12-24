@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClearLoop — B2B Multilateral Debt Clearing &amp; AI Credit Insurance</title>
+  <title>Money Routing — B2B Multilateral Debt Clearing &amp; AI Credit Insurance</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=0.8.4" />
+  <link rel="stylesheet" href="css/styles.css?v=0.8.5" />
 </head>
 <body>
   <div id="app-layout" class="app-layout">
@@ -27,7 +27,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">ClearLoop <span class="version-pill">v0.8.4</span></div>
+          <div class="brand-title">Money Routing <span class="version-pill">v0.8.5</span></div>
         </div>
       </div>
 
@@ -177,7 +177,7 @@
           </button>
 
           <div class="user-pill">
-            <div class="user-avatar">CL</div>
+            <div class="user-avatar">MR</div>
             <div class="user-meta">
               <span class="user-name">Clearinghouse</span>
               <span class="user-role">Treasury Admin</span>
@@ -252,7 +252,7 @@
             </div>
           </section>
 
-          <!-- Pending Document & Invoice Approvals Queue (v0.8.4) -->
+          <!-- Pending Document & Invoice Approvals Queue (v0.8.5) -->
           <section id="admin-pending-approvals-panel" class="panel pending-approvals-panel" aria-label="Pending Invoice Approvals">
             <div class="panel-header">
               <div>
@@ -336,7 +336,7 @@
                 <span class="meta-sub">Multilateral netting platform fee</span>
               </div>
               <div class="econ-item">
-                <span class="impact-stat-label">Total ClearLoop Revenue</span>
+                <span class="impact-stat-label">Total Money Routing Revenue</span>
                 <strong id="econ-total-rev" class="text-emerald">₹0.0 L</strong>
                 <span class="meta-sub" id="econ-multiplier">Bridge capital multiplier: —</span>
               </div>
@@ -455,7 +455,7 @@
               <div class="kpi-sub" id="client-kpi-limit">Pre-approved NBFC bridge limit</div>
             </div>
             <div class="kpi-card gradient-ocean">
-              <div class="kpi-label">Settled via ClearLoop</div>
+              <div class="kpi-label">Settled via Money Routing</div>
               <div class="kpi-value" id="client-kpi-settled">₹0 L</div>
               <div class="kpi-sub" id="client-kpi-net-sub">Net position: ₹0 L</div>
             </div>
@@ -614,7 +614,7 @@
               <div class="panel-header">
                 <div>
                   <h2>Register New Corporate Client</h2>
-                  <p class="panel-sub">Onboard a B2B enterprise into the ClearLoop multilateral clearing &amp; credit network</p>
+                  <p class="panel-sub">Onboard a B2B enterprise into the Money Routing multilateral clearing &amp; credit network</p>
                 </div>
               </div>
               <form id="register-form" class="form-stack">
@@ -683,7 +683,7 @@
         </main>
 
         <!-- =========================================================
-             VIEW 4: AI RISK, VERIFIER & NBFC CREDIT UNDERWRITER (v0.8.4)
+             VIEW 4: AI RISK, VERIFIER & NBFC CREDIT UNDERWRITER (v0.8.5)
         ========================================================== -->
         <main id="view-ai" class="view">
           <section class="ai-studio-grid">
@@ -736,7 +736,7 @@
               <div class="panel-header">
                 <div>
                   <h2>AI NBFC Credit Underwriter ("AI B2B CIBIL")</h2>
-                  <p class="panel-sub">Evaluate Balance Sheets, Bank Statements &amp; ClearLoop ledger to score NBFC Bridge Loan eligibility</p>
+                  <p class="panel-sub">Evaluate Balance Sheets, Bank Statements &amp; Money Routing ledger to score NBFC Bridge Loan eligibility</p>
                 </div>
                 <button id="btn-ai-sample-bs" type="button" class="btn btn-outline btn-xs">Load Sample Balance Sheet</button>
               </div>
@@ -773,13 +773,13 @@
               </button>
             </div>
             <div id="ai-opt-output" class="ai-result-box">
-              <div class="empty-state">Click <strong>Generate AI Profit &amp; Liquidity Plan</strong> to analyze the live payment graph and maximize ClearLoop clearing + NBFC commission revenue.</div>
+              <div class="empty-state">Click <strong>Generate AI Profit &amp; Liquidity Plan</strong> to analyze the live payment graph and maximize Money Routing clearing + NBFC commission revenue.</div>
             </div>
           </section>
         </main>
 
         <!-- =========================================================
-             VIEW 5: VERIFICATION STATUS & CHECKPOINTS (v0.8.4)
+             VIEW 5: VERIFICATION STATUS & CHECKPOINTS (v0.8.5)
         ========================================================== -->
         <main id="view-verification" class="view">
           <section class="panel client-topbar">
@@ -829,7 +829,7 @@
     </div>
   </div>
 
-  <!-- Global Processing Loader Overlay (v0.8.4) -->
+  <!-- Global Processing Loader Overlay (v0.8.5) -->
   <div id="cl-loader-overlay" class="cl-loader-overlay hidden" role="status" aria-live="assertive" aria-busy="true">
     <div class="cl-loader-card">
       <div class="cl-spinner" aria-hidden="true"></div>
@@ -872,7 +872,7 @@
     </div>
   </div>
 
-  <!-- Read-Only 3-Tier AI Engine Status Modal (v0.8.4) -->
+  <!-- Read-Only 3-Tier AI Engine Status Modal (v0.8.5) -->
   <div id="ai-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
     <div class="modal-card" style="max-width:540px">
       <div class="modal-header">
@@ -888,7 +888,7 @@
     </div>
   </div>
 
-  <!-- Subrogation Contract Legal Receipt Modal (v0.8.4) -->
+  <!-- Subrogation Contract Legal Receipt Modal (v0.8.5) -->
   <div id="subrogation-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subrogation-modal-title">
     <div class="modal-card" style="max-width:680px">
       <div class="modal-header">
@@ -906,13 +906,13 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=0.8.4"></script>
-  <script src="js/ai-client.js?v=0.8.4"></script>
-  <script src="js/netting-engine.js?v=0.8.4"></script>
-  <script src="js/storage.js?v=0.8.4"></script>
-  <script src="js/graph.js?v=0.8.4"></script>
-  <script src="js/agent-orchestrator.js?v=0.8.4"></script>
-  <script src="js/app.js?v=0.8.4"></script>
-  <script src="js/copilot.js?v=0.8.4"></script>
+  <script src="js/data.js?v=0.8.5"></script>
+  <script src="js/ai-client.js?v=0.8.5"></script>
+  <script src="js/netting-engine.js?v=0.8.5"></script>
+  <script src="js/storage.js?v=0.8.5"></script>
+  <script src="js/graph.js?v=0.8.5"></script>
+  <script src="js/agent-orchestrator.js?v=0.8.5"></script>
+  <script src="js/app.js?v=0.8.5"></script>
+  <script src="js/copilot.js?v=0.8.5"></script>
 </body>
 </html>

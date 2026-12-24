@@ -1,5 +1,5 @@
 # Optional dependencies ONLY if running the LangChain + Chroma RAG + Gradio console (`python agent.py`).
-# The main ClearLoop web app (`python run.py`) requires ZERO pip dependencies.
+# The main Money Routing web app (`python run.py`) requires ZERO pip dependencies.
 langchain>=0.3.0
 langchain-core>=0.3.0
 langchain-community>=0.3.0

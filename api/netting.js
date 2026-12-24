@@ -1,4 +1,4 @@
-// ClearLoop v0.3.0 — Vercel Serverless Multilateral Netting Preview Endpoint
+// Money Routing v0.3.0 — Vercel Serverless Multilateral Netting Preview Endpoint
 // POST /api/netting  { "invoices": [{ "fromId", "toId", "remainingAmount" }] }
 
 const EPS = 0.005;

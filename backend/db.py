@@ -1,4 +1,4 @@
-"""ClearLoop v0.4.0 — Persistent Database Layer (Local SQLite + Cloud Supabase)."""
+"""Money Routing v0.4.0 — Persistent Database Layer (Local SQLite + Cloud Supabase)."""
 
 from __future__ import annotations
 

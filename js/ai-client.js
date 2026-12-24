@@ -1,4 +1,4 @@
-/* ClearLoop v0.6.0 — Browser Client for 3-Tier AI Engine (Gemini -> Groq -> OpenRouter) */
+/* Money Routing v0.6.0 — Browser Client for 3-Tier AI Engine (Gemini -> Groq -> OpenRouter) */
 (function (global) {
   "use strict";
 
@@ -115,9 +115,9 @@
         maxLoanLimitLakhs: (payload.baseCreditScore && payload.baseCreditScore.creditLimit) || 85,
         recommendedAprPct: (payload.baseCreditScore && payload.baseCreditScore.interestRate) || 11.75,
         ratios: { dscr: "1.65x", currentRatio: "1.42x", debtToEquity: "0.95", cashflowStability: "Strong" },
-        strengths: ["Active ClearLoop participant with verifiable multilateral payment history."],
+        strengths: ["Active Money Routing participant with verifiable multilateral payment history."],
         risks: ["Start via python run.py with GEMINI_API_KEY / GROQ_API_KEY for live LLM balance sheet underwriting."],
-        underwritingMemo: "Eligible for Closed-Loop Escrow NBFC Bridge Loan based on current ClearLoop ledger metrics.",
+        underwritingMemo: "Eligible for Closed-Loop Escrow NBFC Bridge Loan based on current Money Routing ledger metrics.",
         provider: "Browser Offline Fallback"
       };
     }

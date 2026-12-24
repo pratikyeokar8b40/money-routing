@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ClearLoop v0.8.4 — One-Click Local Live Demo Launcher.
+"""Money Routing v0.8.5 — One-Click Local Live Demo Launcher.
 
 Usage:
     python3 run.py              # Init DB, start live server, auto-open browser
@@ -59,7 +59,7 @@ def run_tests() -> int:
 def main() -> None:
     load_dotenv(ROOT_DIR / ".env.local")
     load_dotenv(ROOT_DIR / ".env")
-    parser = argparse.ArgumentParser(description="ClearLoop v0.8.4 One-Click Live Demo Runner")
+    parser = argparse.ArgumentParser(description="Money Routing v0.8.5 One-Click Live Demo Runner")
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")), help="Preferred port (default: 8000)")
     parser.add_argument("--no-browser", action="store_true", help="Do not auto-open the web browser")
     parser.add_argument("--reset", action="store_true", help="Reset database to initial 10-company demo pool before launch")
@@ -90,7 +90,7 @@ def main() -> None:
     server = create_server("0.0.0.0", port, store=store)
 
     print("\n" + "=" * 64)
-    print(f"  ClearLoop v{version} — B2B Multilateral Clearinghouse (LIVE)")
+    print(f"  Money Routing v{version} — B2B Multilateral Clearinghouse (LIVE)")
     print("=" * 64)
     print(f"  Local URL   : {local_url}")
     print(f"  Network URL : {lan_url}  (share on hackathon Wi-Fi)")
@@ -110,7 +110,7 @@ def main() -> None:
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nClearLoop server stopped cleanly.")
+        print("\nMoney Routing server stopped cleanly.")
         server.server_close()
 
 

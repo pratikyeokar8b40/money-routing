@@ -1,4 +1,4 @@
-/* ClearLoop v0.7.0 — 4-Agent Autonomous Clearing Pipeline
+/* Money Routing v0.7.0 — 4-Agent Autonomous Clearing Pipeline
  * Sequential async orchestration with 500-700ms real-time pacing:
  *   Agent 1: Verification Agent (auditInvoice)
  *   Agent 2: Liquidity & Netting Agent (findAndClearCycles)

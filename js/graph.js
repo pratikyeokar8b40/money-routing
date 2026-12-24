@@ -1,4 +1,4 @@
-/* ClearLoop v0.5.0 — Zero-Overflow Interactive Canvas Graph (Outer Labels + Crisp Tickers) */
+/* Money Routing v0.5.0 — Zero-Overflow Interactive Canvas Graph (Outer Labels + Crisp Tickers) */
 (function (global) {
   "use strict";
 

@@ -1,5 +1,5 @@
 """
-ClearLoop — LLM & API Key Configuration (`llm.py`)
+Money Routing — LLM & API Key Configuration (`llm.py`)
 ==================================================
 Paste the API key you get from your provider site into `API_KEY` below
 (or set `CLEARLOOP_API_KEY` / `GEMINI_API_KEY` in `.env.local`).
