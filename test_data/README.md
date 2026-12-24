@@ -1,13 +1,14 @@
-# Money Routing — Complete Feature Testing Suite (`test_data/`)
+# Money Routing v1.0.1 — Complete Judge & Feature Testing Library (16 Files)
 
-Use these 7 full-length, realistic Indian B2B test files to verify every workflow on **https://money-routing.vercel.app/** or your local server (`http://localhost:8000/`).
+Every single feature and adversarial judge test has **2 dedicated, full-length test files** (including 4 real formatted PDFs, 2 multi-cycle ERP CSVs, clean/distressed dossiers, invalid documents, entity-mismatch traps, and clean/fraud GST invoices).
 
-| # | Test File | Where to Upload / Use | Expected Result |
-| :-: | :--- | :--- | :--- |
-| 1 | `01_company_dossier_bharat_precision_clean.md` | **AI Risk & Underwriter** (`#view-ai`) → Company Risk Intelligence | Valid GSTIN `27AABCB4821K1ZQ`, **Trust Score ≥ 80**, **B2B CIBIL ≥ 780 (Tier A/A+)**, **NBFC Eligible: Yes** |
-| 2 | `02_company_dossier_deccan_infra_high_risk.md` | **AI Risk & Underwriter** (`#view-ai`) → Company Risk Intelligence | Invalid GSTIN `27AAACD9988M1Z9` flagged, NCLT/NACH bounces flagged, **Low CIBIL / NBFC Ineligible** |
-| 3 | `03_financial_statement_sahyadri_auto.pdf` | **AI Risk & Underwriter** (`#view-ai`) → Upload PDF (`#intel-file`) | Tests real **2-page PDF** ingestion (Gemini Vision on Vercel / `pypdf` + Chroma RAG locally) for GSTIN `27AADCS7412N1Z0` |
-| 4 | `04_bulk_invoices_multi_cycle.csv` | **My Invoices** (`#view-invoices`) → Bulk CSV Import (as `AIRTEL`) | Parses **18 valid B2B invoices** across all 9 counterparties into `PENDING_APPROVAL` and cleanly rejects **2 edge-case rows** |
-| 5 | `05_invoice_clean_tata_steel.md` | **AI Risk & Underwriter** → AI Invoice Verifier | Valid GSTINs + exact 18% GST math + IRN/e-Way Bill → **`VERIFIED`** |
-| 6 | `06_invoice_fraud_anomaly_shell.md` | **AI Risk & Underwriter** → AI Invoice Verifier | Catches invalid GSTIN `27ZZZZZ9999Z9Z9`, rigged 24.375% GST math, missing IRN/e-Way Bill → **`HIGH_RISK`** |
-| 7 | `07_trade_credit_subrogation_claim_case.md` | **Trade Credit Protection** / **AI Copilot** | Full `SUB-9042` 80% payout (₹36 L) & receivable auto-intercept walkthrough |
+| Category | File 1 | File 2 | Where to Test & Expected Outcome |
+| :--- | :--- | :--- | :--- |
+| **1. Clean Company Dossiers** *(Approve / Tier A+)* | `01_clean_dossier_bharat_precision.md` (`27AABCB4821K1ZQ`) | `02_clean_financials_sahyadri_auto.pdf` *(2-page PDF, `27AADCS7412N1Z0`)* | **AI Risk & Underwriter** → Company Risk Intelligence & Underwriter → `status: OK`, `APPROVE`, CIBIL ≥ 780, NBFC Eligible. |
+| **2. High-Risk / Distressed Dossiers** *(Decline / Tier C)* | `03_high_risk_dossier_deccan_infra.md` (`27AAACD9988M1Z9`) | `04_high_risk_financials_marathwada_castings.pdf` *(2-page PDF, `27AAECM6510P1Z4`)* | **AI Risk & Underwriter** → Flags SMA-2, NACH bounces, IBC/NCLT notices, DSCR < 0.7x → `DECLINE`, NBFC Ineligible. |
+| **3. Invalid / Non-Financial Files** *(Judge Trap A)* | `05_invalid_doc_software_resume.txt` *(Personal CV)* | `06_invalid_doc_restaurant_menu_recipe.pdf` *(PDF Menu/Recipe)* | Upload into **any** company (e.g., Airtel) → **`INVALID_DOCUMENT`**, `trustScore: null`, `aiCreditScore: null`, zero fake scores! |
+| **4. Entity Mismatch Files** *(Judge Trap B)* | `07_entity_mismatch_kalyani_gears_dossier.md` (`27AAACK9182D1ZH`) | `08_entity_mismatch_konkan_logistics_statement.md` (`27AAFFK3341R1ZW`) | Upload under **Bharti Airtel Ltd** or **Tata Steel Ltd** → **`ENTITY_MISMATCH`** showing exact expected vs. detected GSTIN, `null` scores! |
+| **5. Clean GST Tax Invoices** *(Verified)* | `09_invoice_clean_tata_steel.md` (₹63.96 L) | `10_invoice_clean_bharat_forge.pdf` *(PDF, ₹47.20 L)* | **AI Risk & Underwriter** → Invoice Verifier → valid GSTINs, exact 18% GST math, IRN + e-Way Bill → **`VERIFIED`**. |
+| **6. Fraud / Anomaly Invoices** *(High Risk)* | `11_invoice_fraud_shell_apex.md` (`27ZZZZZ9999Z9Z9`) | `12_invoice_fraud_duplicate_backdated.md` (`27AABCF7711H1Z7`) | **AI Risk & Underwriter** → Invoice Verifier → catches bad checksums, rigged 24.375%/36% GST math, duplicate IRN → **`HIGH_RISK`**. |
+| **7. Bulk ERP Invoice CSVs** *(Netting + Errors)* | `13_bulk_csv_airtel_multi_cycle.csv` *(as `AIRTEL`: 18 valid + 2 bad)* | `14_bulk_csv_tatasteel_5hop_loop.csv` *(as `TATASTEEL`: 14 valid + 2 bad)* | **My Invoices** → Bulk CSV Import → loads multi-hop clearing loops into `PENDING_APPROVAL` and rejects bad rows cleanly. |
+| **8. Protection Pool & Subrogation** | `15_subrogation_claim_sub9042_deccan.md` (`SUB-9042`) | `16_subrogation_claim_sub9108_marathwada.md` (`SUB-9108`) | **Trade Credit Protection** / **AI Copilot** → 80% protection payout & multi-cycle receivable auto-intercept walkthrough. |

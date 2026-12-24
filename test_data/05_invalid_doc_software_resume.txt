@@ -1,0 +1,24 @@
+ROHAN DESHMUKH — CURRICULUM VITAE / RESUME
+Email: rohan.deshmukh@example.com | Phone: +91-98220-00000 | Location: Pune, Maharashtra
+
+PROFESSIONAL SUMMARY
+Full-stack Software Engineer with 4 years of experience building web applications in Python, React, TypeScript, and PostgreSQL. Passionate about UI animations, cloud DevOps, and photography.
+
+WORK EXPERIENCE
+1. Senior Frontend Developer — PixelCraft Labs (2023 – Present)
+   - Built responsive dashboards using React 19, Tailwind CSS, and Vite.
+   - Reduced Lighthouse page load time from 3.4s to 1.1s.
+2. Software Engineer — CloudScale Apps (2021 – 2023)
+   - Developed REST APIs in FastAPI and Node.js with Docker CI/CD.
+
+EDUCATION
+B.Tech in Computer Science & Engineering — Savitribai Phule Pune University (2017 – 2021), CGPA: 8.7/10
+
+TECHNICAL SKILLS & TECHNOLOGIES
+Languages: Python, JavaScript, TypeScript, SQL
+Frameworks: React, Next.js, FastAPI, Docker, Git
+
+HOBBIES & INTERESTS
+Trekking in Sahyadri forts, landscape photography, and cooking weekend Butter Chicken.
+
+NOTE FOR TESTERS: This file is a personal resume and contains zero financial statements, zero balance sheets, zero GSTINs, and zero B2B invoices. Uploading it must return INVALID_DOCUMENT with null scores.

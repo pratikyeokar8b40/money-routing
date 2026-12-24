@@ -6,13 +6,13 @@
 </h1>
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/badge/version-v1.0.0-10b981?style=flat-square" alt="Version v1.0.0"></a>
+  <a href="VERSION"><img src="https://img.shields.io/badge/version-v1.0.1-10b981?style=flat-square" alt="Version v1.0.1"></a>
   <a href="https://money-routing.vercel.app/"><img src="https://img.shields.io/badge/live%20app-money--routing.vercel.app-10b981?style=flat-square&logo=vercel&logoColor=white" alt="Live App on Vercel"></a>
   <a href="https://money-routing.vercel.app/test"><img src="https://img.shields.io/badge/live%20diagnostics-%2Ftest-6366f1?style=flat-square&logo=statuspage&logoColor=white" alt="Live /test Diagnostics"></a>
   <img src="https://img.shields.io/badge/AI%20tiers-3%2F3%20live-6366f1?style=flat-square" alt="3 of 3 AI Tiers Live">
   <a href="run.py"><img src="https://img.shields.io/badge/python-3.10%2B%20stdlib-3b82f6?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+"></a>
   <a href="tests/test_netting.py"><img src="https://img.shields.io/badge/tests-9%2F9%20passing-10b981?style=flat-square" alt="9 of 9 Tests Passing"></a>
-  <a href="test_data/README.md"><img src="https://img.shields.io/badge/test%20suite-7%20real%20files-f59e0b?style=flat-square" alt="7 Bundled Test Files"></a>
+  <a href="test_data/README.md"><img src="https://img.shields.io/badge/test%20suite-16%20real%20files-f59e0b?style=flat-square" alt="16 Bundled Test Files"></a>
 </p>
 
 <p align="center">
@@ -93,12 +93,12 @@ Every single rupee of net wealth stays identical. Only the circular deadlock dis
 | :--- | :--- | :--- |
 | **Use the Full Platform** | [**money-routing.vercel.app**](https://money-routing.vercel.app/) | Opens the live dashboard with 10 Indian enterprises, interactive Payment Graph, AI Risk &amp; Underwriter, Verification Tracker &amp; Copilot. |
 | **Verify Live AI &amp; System Health** | [**money-routing.vercel.app/test**](https://money-routing.vercel.app/test) | Runs **real live HTTP probes** against Gemini, Groq, OpenRouter, Setu config, Supabase DB, and core math engines—showing live latency in ms. |
-| **Raw Health JSON** | [**/api/health**](https://money-routing.vercel.app/api/health) | Shows deployed version (`v1.0.0`), runtime status, Supabase status, and active AI tier. |
+| **Raw Health JSON** | [**/api/health**](https://money-routing.vercel.app/api/health) | Shows deployed version (`v1.0.1`), runtime status, Supabase status, and active AI tier. |
 | **Raw 3-Tier AI Probe JSON** | [**/api/ai/test**](https://money-routing.vercel.app/api/ai/test) | Returns live HTTP status (`200 OK`), model IDs, and `workingAiCount` (`3/3`). |
 
 ### Try Every Feature in 2 Minutes Using `test_data/`
 
-We bundled **7 full-length, realistic Indian B2B test files** inside [`test_data/`](test_data/README.md) so anyone can test both **clean approvals** and **fraud/default detection** immediately:
+We bundled **16 full-length, realistic Indian B2B test files (2+ per test category, including 4 PDFs)** inside [`test_data/`](test_data/README.md) so anyone can test both **clean approvals** and **fraud/default detection** immediately:
 
 | File in `test_data/` | Where to Upload on the Website | What You Will See |
 | :--- | :--- | :--- |
@@ -236,5 +236,5 @@ OLLAMA_MODEL=qwen3:0.6b
 <p align="center"><img src="assets/readme/line.svg" width="100%" height="4" alt=""></p>
 
 <p align="center">
-  <sub><b>Money Routing v1.0.0</b> &middot; Indian B2B Multilateral Clearinghouse, NBFC Escrow Bridge &amp; AI Credit Bureau &middot; <a href="https://money-routing.vercel.app/">Live App</a> &middot; <a href="https://money-routing.vercel.app/test">Live /test</a> &middot; <a href="test_data/README.md">Test Suite</a></sub>
+  <sub><b>Money Routing v1.0.1</b> &middot; Indian B2B Multilateral Clearinghouse, NBFC Escrow Bridge &amp; AI Credit Bureau &middot; <a href="https://money-routing.vercel.app/">Live App</a> &middot; <a href="https://money-routing.vercel.app/test">Live /test</a> &middot; <a href="test_data/README.md">Test Suite</a></sub>
 </p>

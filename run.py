@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Money Routing v1.0.0 — One-Click Local Live Demo Launcher.
+"""Money Routing v1.0.1 — One-Click Local Live Demo Launcher.
 
 Usage:
     python3 run.py              # Init DB, start live server, auto-open browser
@@ -59,7 +59,7 @@ def run_tests() -> int:
 def main() -> None:
     load_dotenv(ROOT_DIR / ".env.local")
     load_dotenv(ROOT_DIR / ".env")
-    parser = argparse.ArgumentParser(description="Money Routing v1.0.0 One-Click Live Demo Runner")
+    parser = argparse.ArgumentParser(description="Money Routing v1.0.1 One-Click Live Demo Runner")
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")), help="Preferred port (default: 8000)")
     parser.add_argument("--no-browser", action="store_true", help="Do not auto-open the web browser")
     parser.add_argument("--reset", action="store_true", help="Reset database to initial 10-company demo pool before launch")
