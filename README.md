@@ -4,7 +4,7 @@
 
 ### Indian B2B Multilateral Zero-Cash Clearinghouse, NBFC Bridge Lending, AI B2B Credit Bureau & Verification Copilot
 
-[![Version](https://img.shields.io/badge/version-v0.8.8-4f46e5?style=for-the-badge)](VERSION)
+[![Version](https://img.shields.io/badge/version-v0.8.9-4f46e5?style=for-the-badge)](VERSION)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-10b981?style=for-the-badge&logo=vercel&logoColor=white)](https://money-routing.vercel.app/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20Stdlib-3776ab?style=for-the-badge&logo=python&logoColor=white)](run.py)
 [![Frontend](https://img.shields.io/badge/Frontend-Zero--Build%20HTML5%20Canvas-f59e0b?style=for-the-badge)](index.html)
@@ -141,7 +141,7 @@ python run.py
 You will see:
 ```text
 ================================================================
-  Money Routing v0.8.8 — B2B Multilateral Clearinghouse (LIVE)
+  Money Routing v0.8.9 — B2B Multilateral Clearinghouse (LIVE)
 ================================================================
   Local URL   : http://localhost:8000
   Network URL : http://<your-lan-ip>:8000
@@ -210,7 +210,7 @@ python agent.py
 money-routing/
 ├── index.html                  # Main single-page DropX SaaS interface
 ├── run.py                      # One-click local launcher + --test runner
-├── VERSION                     # Semantic release version (0.8.8)
+├── VERSION                     # Semantic release version (0.8.9)
 ├── vercel.json                 # Vercel serverless rewrites
 ├── .env.example                # Safe environment variable reference template
 ├── css/

@@ -70,13 +70,18 @@ function parseJsonLoose(rawText) {
   return JSON.parse(cleaned);
 }
 
+const GEMINI_MODEL = envTrim("GEMINI_MODEL") || "gemini-3.5-flash-lite";
+const GROQ_MODEL = envTrim("GROQ_MODEL") || "qwen/qwen3.8-27b";
+const OPENROUTER_MODEL = envTrim("OPENROUTER_MODEL") || "nvidia/nemotron-3.5-super-vl:free";
+const DEFAULT_UA = "MoneyRouting/1.0";
+
 async function callTiers(systemPrompt, userPrompt, fileBase64, mimeType) {
   const gKey = envTrim("GEMINI_API_KEY");
   if (gKey) {
     try {
       const parts = [{ text: systemPrompt + "\n\n" + userPrompt }];
       if (fileBase64 && mimeType) parts.push({ inlineData: { mimeType, data: fileBase64 } });
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(gKey)}`, {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(gKey)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -97,9 +102,9 @@ async function callTiers(systemPrompt, userPrompt, fileBase64, mimeType) {
     try {
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${groqKey}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${groqKey}`, "User-Agent": DEFAULT_UA },
         body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
+          model: GROQ_MODEL,
           temperature: 0.2,
           response_format: { type: "json_object" },
           messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }]
@@ -118,9 +123,9 @@ async function callTiers(systemPrompt, userPrompt, fileBase64, mimeType) {
     try {
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${orKey}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${orKey}`, "User-Agent": DEFAULT_UA },
         body: JSON.stringify({
-          model: "google/gemini-2.0-flash-exp:free",
+          model: OPENROUTER_MODEL,
           messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }]
         })
       });
@@ -158,41 +163,41 @@ async function testApiKeysLive() {
 
   const gKey = envTrim("GEMINI_API_KEY");
   if (!gKey) {
-    providers.push({ id: "gemini", name: "Tier 1: Google Gemini", envVar: "GEMINI_API_KEY", configured: false, working: false, statusCode: 0, latencyMs: 0, model: "gemini-2.0-flash", reply: "", error: "Not set in Vercel Environment Variables" });
+    providers.push({ id: "gemini", name: "Tier 1: Google Gemini", envVar: "GEMINI_API_KEY", configured: false, working: false, statusCode: 0, latencyMs: 0, model: GEMINI_MODEL, reply: "", error: "Not set in Vercel Environment Variables" });
   } else {
-    const p = await probeFetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(gKey)}`, {
+    const p = await probeFetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(gKey)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ parts: [{ text: "Reply with exactly: OK" }] }], generationConfig: { maxOutputTokens: 8 } })
+      body: JSON.stringify({ contents: [{ parts: [{ text: "Reply with exactly: OK" }] }], generationConfig: { maxOutputTokens: 16 } })
     });
     const reply = p.ok ? (p.json?.candidates?.[0]?.content?.parts?.[0]?.text || "200 OK").trim().slice(0, 60) : "";
-    providers.push({ id: "gemini", name: "Tier 1: Google Gemini", envVar: "GEMINI_API_KEY", configured: true, working: p.ok, statusCode: p.statusCode, latencyMs: p.latencyMs, model: "gemini-2.0-flash", reply, error: p.error });
+    providers.push({ id: "gemini", name: "Tier 1: Google Gemini", envVar: "GEMINI_API_KEY", configured: true, working: p.ok, statusCode: p.statusCode, latencyMs: p.latencyMs, model: GEMINI_MODEL, reply, error: p.error });
   }
 
   const qKey = envTrim("GROQ_API_KEY");
   if (!qKey) {
-    providers.push({ id: "groq", name: "Tier 2: Groq LPU", envVar: "GROQ_API_KEY", configured: false, working: false, statusCode: 0, latencyMs: 0, model: "llama-3.3-70b-versatile", reply: "", error: "Not set in Vercel Environment Variables" });
+    providers.push({ id: "groq", name: "Tier 2: Groq LPU", envVar: "GROQ_API_KEY", configured: false, working: false, statusCode: 0, latencyMs: 0, model: GROQ_MODEL, reply: "", error: "Not set in Vercel Environment Variables" });
   } else {
     const p = await probeFetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${qKey}` },
-      body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages: [{ role: "user", content: "Reply with exactly: OK" }], max_tokens: 8 })
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${qKey}`, "User-Agent": DEFAULT_UA },
+      body: JSON.stringify({ model: GROQ_MODEL, messages: [{ role: "user", content: "Reply with exactly: OK" }], max_tokens: 64 })
     });
     const reply = p.ok ? (p.json?.choices?.[0]?.message?.content || "200 OK").trim().slice(0, 60) : "";
-    providers.push({ id: "groq", name: "Tier 2: Groq LPU", envVar: "GROQ_API_KEY", configured: true, working: p.ok, statusCode: p.statusCode, latencyMs: p.latencyMs, model: "llama-3.3-70b-versatile", reply, error: p.error });
+    providers.push({ id: "groq", name: "Tier 2: Groq LPU", envVar: "GROQ_API_KEY", configured: true, working: p.ok, statusCode: p.statusCode, latencyMs: p.latencyMs, model: GROQ_MODEL, reply, error: p.error });
   }
 
   const oKey = envTrim("OPENROUTER_API_KEY");
   if (!oKey) {
-    providers.push({ id: "openrouter", name: "Tier 3: OpenRouter", envVar: "OPENROUTER_API_KEY", configured: false, working: false, statusCode: 0, latencyMs: 0, model: "google/gemini-2.0-flash-exp:free", reply: "", error: "Not set in Vercel Environment Variables" });
+    providers.push({ id: "openrouter", name: "Tier 3: OpenRouter", envVar: "OPENROUTER_API_KEY", configured: false, working: false, statusCode: 0, latencyMs: 0, model: OPENROUTER_MODEL, reply: "", error: "Not set in Vercel Environment Variables" });
   } else {
     const p = await probeFetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${oKey}` },
-      body: JSON.stringify({ model: "google/gemini-2.0-flash-exp:free", messages: [{ role: "user", content: "Reply with exactly: OK" }], max_tokens: 8 })
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${oKey}`, "User-Agent": DEFAULT_UA },
+      body: JSON.stringify({ model: OPENROUTER_MODEL, messages: [{ role: "user", content: "Reply with exactly: OK" }], max_tokens: 64 })
     });
     const reply = p.ok ? (p.json?.choices?.[0]?.message?.content || "200 OK").trim().slice(0, 60) : "";
-    providers.push({ id: "openrouter", name: "Tier 3: OpenRouter", envVar: "OPENROUTER_API_KEY", configured: true, working: p.ok, statusCode: p.statusCode, latencyMs: p.latencyMs, model: "google/gemini-2.0-flash-exp:free", reply, error: p.error });
+    providers.push({ id: "openrouter", name: "Tier 3: OpenRouter", envVar: "OPENROUTER_API_KEY", configured: true, working: p.ok, statusCode: p.statusCode, latencyMs: p.latencyMs, model: OPENROUTER_MODEL, reply, error: p.error });
   }
 
   const setuOk = Boolean(envTrim("SETU_CLIENT_ID") && envTrim("SETU_CLIENT_SECRET"));

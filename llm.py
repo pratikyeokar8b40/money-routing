@@ -79,20 +79,20 @@ def get_llm(mode: str | None = None, temperature: float = 0.2) -> tuple[Any, str
         if GEMINI_API_KEY:
             try:
                 from langchain_google_genai import ChatGoogleGenerativeAI
-                return ChatGoogleGenerativeAI(model="gemini-2.0-flash", google_api_key=GEMINI_API_KEY, temperature=temperature), "API: Google Gemini (gemini-2.0-flash)"
+                return ChatGoogleGenerativeAI(model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"), google_api_key=GEMINI_API_KEY, temperature=temperature), "API: Google Gemini (gemini-3.5-flash-lite)"
             except Exception:
                 pass
         if GROQ_API_KEY:
             try:
                 from langchain_groq import ChatGroq
-                return ChatGroq(model="llama-3.3-70b-versatile", api_key=GROQ_API_KEY, temperature=temperature), "API: Groq LPU (llama-3.3-70b-versatile)"
+                return ChatGroq(model=os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b"), api_key=GROQ_API_KEY, temperature=temperature), "API: Groq LPU (qwen/qwen3.8-27b)"
             except Exception:
                 pass
         if OPENROUTER_API_KEY:
             try:
                 from langchain_openai import ChatOpenAI
                 return ChatOpenAI(
-                    model="google/gemini-2.0-flash-exp:free",
+                    model=os.getenv("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free"),
                     api_key=OPENROUTER_API_KEY,
                     base_url="https://openrouter.ai/api/v1",
                     temperature=temperature,

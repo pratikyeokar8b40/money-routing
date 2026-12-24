@@ -197,6 +197,12 @@ def _extract_json_block(text: str) -> dict | None:
     return None
 
 
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "qwen/qwen3.8-27b").strip() or "qwen/qwen3.8-27b"
+OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free").strip() or "nvidia/nemotron-3.5-super-vl:free"
+DEFAULT_USER_AGENT = "MoneyRouting/1.0"
+
+
 def call_ai_router(
     prompt: str,
     system_prompt: str,
@@ -205,8 +211,8 @@ def call_ai_router(
 ) -> tuple[dict | None, str, list[str]]:
     """
     3-Tier AI Failover Router:
-      Tier 1: Google Gemini (gemini-2.5-flash) — Vision + Text
-      Tier 2: Groq (llama-3.3-70b-versatile) — Ultra-fast Text
+      Tier 1: Google Gemini (gemini-3.5-flash-lite) — Vision + Text
+      Tier 2: Groq (qwen/qwen3.8-27b) — Ultra-fast Text
       Tier 3: OpenRouter (free Vision/Text) — Safety-net Backup
     Returns: (parsed_json_or_none, provider_name, errors_list)
     """
@@ -219,16 +225,16 @@ def call_ai_router(
             parts: list[dict[str, Any]] = [{"text": f"{system_prompt}\n\n{prompt}"}]
             if file_base64 and mime_type:
                 parts.append({"inlineData": {"mimeType": mime_type, "data": file_base64}})
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={gemini_key}"
             body = {
                 "contents": [{"role": "user", "parts": parts}],
                 "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
             }
-            resp = _http_post_json(url, body, {"Content-Type": "application/json"})
+            resp = _http_post_json(url, body, {"Content-Type": "application/json", "User-Agent": DEFAULT_USER_AGENT})
             text = resp["candidates"][0]["content"]["parts"][0]["text"]
             parsed = _extract_json_block(text)
             if parsed:
-                return parsed, "Tier 1: Google Gemini (2.5 Flash)", errors
+                return parsed, f"Tier 1: Google Gemini ({GEMINI_MODEL})", errors
         except Exception as exc:
             errors.append(f"Gemini: {exc}")
 
@@ -238,7 +244,7 @@ def call_ai_router(
         try:
             url = "https://api.groq.com/openai/v1/chat/completions"
             body = {
-                "model": "llama-3.3-70b-versatile",
+                "model": GROQ_MODEL,
                 "temperature": 0.2,
                 "response_format": {"type": "json_object"},
                 "messages": [
@@ -249,12 +255,12 @@ def call_ai_router(
             resp = _http_post_json(
                 url,
                 body,
-                {"Content-Type": "application/json", "Authorization": f"Bearer {groq_key}"},
+                {"Content-Type": "application/json", "Authorization": f"Bearer {groq_key}", "User-Agent": DEFAULT_USER_AGENT},
             )
             text = resp["choices"][0]["message"]["content"]
             parsed = _extract_json_block(text)
             if parsed:
-                return parsed, "Tier 2: Groq (Llama 3.3 70B)", errors
+                return parsed, f"Tier 2: Groq ({GROQ_MODEL})", errors
         except Exception as exc:
             errors.append(f"Groq: {exc}")
 
@@ -270,7 +276,7 @@ def call_ai_router(
                     {"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{file_base64}"}},
                 ]
             body = {
-                "model": "google/gemini-2.0-flash-exp:free",
+                "model": OPENROUTER_MODEL,
                 "temperature": 0.2,
                 "messages": [
                     {"role": "system", "content": system_prompt},
@@ -285,12 +291,13 @@ def call_ai_router(
                     "Authorization": f"Bearer {or_key}",
                     "HTTP-Referer": "https://clearloop.local",
                     "X-Title": "Money Routing B2B Clearinghouse",
+                    "User-Agent": DEFAULT_USER_AGENT,
                 },
             )
             text = resp["choices"][0]["message"]["content"]
             parsed = _extract_json_block(text)
             if parsed:
-                return parsed, "Tier 3: OpenRouter (Free Backup)", errors
+                return parsed, f"Tier 3: OpenRouter ({OPENROUTER_MODEL})", errors
         except Exception as exc:
             errors.append(f"OpenRouter: {exc}")
 
@@ -573,13 +580,13 @@ def test_api_keys_live() -> dict[str, Any]:
     # 1. Google Gemini
     g_key = _get_key("GEMINI_API_KEY")
     if not g_key:
-        results.append({"id": "gemini", "name": "Tier 1: Google Gemini", "envVar": "GEMINI_API_KEY", "configured": False, "working": False, "statusCode": 0, "latencyMs": 0, "model": "gemini-2.0-flash", "reply": "", "error": "Key not set in .env.local / environment"})
+        results.append({"id": "gemini", "name": "Tier 1: Google Gemini", "envVar": "GEMINI_API_KEY", "configured": False, "working": False, "statusCode": 0, "latencyMs": 0, "model": GEMINI_MODEL, "reply": "", "error": "Key not set in .env.local / environment"})
     else:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={g_key}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={g_key}"
         ok, code, ms, body, err = _probe_http(
             url,
-            {"contents": [{"parts": [{"text": "Reply with exactly: OK"}]}], "generationConfig": {"maxOutputTokens": 8}},
-            {"Content-Type": "application/json"},
+            {"contents": [{"parts": [{"text": "Reply with exactly: OK"}]}], "generationConfig": {"maxOutputTokens": 16}},
+            {"Content-Type": "application/json", "User-Agent": DEFAULT_USER_AGENT},
         )
         reply = ""
         if ok and body:
@@ -587,17 +594,17 @@ def test_api_keys_live() -> dict[str, Any]:
                 reply = body["candidates"][0]["content"]["parts"][0]["text"].strip()[:60]
             except Exception:
                 reply = "200 OK"
-        results.append({"id": "gemini", "name": "Tier 1: Google Gemini", "envVar": "GEMINI_API_KEY", "configured": True, "working": ok, "statusCode": code, "latencyMs": ms, "model": "gemini-2.0-flash", "reply": reply, "error": err})
+        results.append({"id": "gemini", "name": "Tier 1: Google Gemini", "envVar": "GEMINI_API_KEY", "configured": True, "working": ok, "statusCode": code, "latencyMs": ms, "model": GEMINI_MODEL, "reply": reply, "error": err})
 
     # 2. Groq
     q_key = _get_key("GROQ_API_KEY")
     if not q_key:
-        results.append({"id": "groq", "name": "Tier 2: Groq LPU", "envVar": "GROQ_API_KEY", "configured": False, "working": False, "statusCode": 0, "latencyMs": 0, "model": "llama-3.3-70b-versatile", "reply": "", "error": "Key not set in .env.local / environment"})
+        results.append({"id": "groq", "name": "Tier 2: Groq LPU", "envVar": "GROQ_API_KEY", "configured": False, "working": False, "statusCode": 0, "latencyMs": 0, "model": GROQ_MODEL, "reply": "", "error": "Key not set in .env.local / environment"})
     else:
         ok, code, ms, body, err = _probe_http(
             "https://api.groq.com/openai/v1/chat/completions",
-            {"model": "llama-3.3-70b-versatile", "messages": [{"role": "user", "content": "Reply with exactly: OK"}], "max_tokens": 8},
-            {"Content-Type": "application/json", "Authorization": f"Bearer {q_key}"},
+            {"model": GROQ_MODEL, "messages": [{"role": "user", "content": "Reply with exactly: OK"}], "max_tokens": 64},
+            {"Content-Type": "application/json", "Authorization": f"Bearer {q_key}", "User-Agent": DEFAULT_USER_AGENT},
         )
         reply = ""
         if ok and body:
@@ -605,17 +612,17 @@ def test_api_keys_live() -> dict[str, Any]:
                 reply = body["choices"][0]["message"]["content"].strip()[:60]
             except Exception:
                 reply = "200 OK"
-        results.append({"id": "groq", "name": "Tier 2: Groq LPU", "envVar": "GROQ_API_KEY", "configured": True, "working": ok, "statusCode": code, "latencyMs": ms, "model": "llama-3.3-70b-versatile", "reply": reply, "error": err})
+        results.append({"id": "groq", "name": "Tier 2: Groq LPU", "envVar": "GROQ_API_KEY", "configured": True, "working": ok, "statusCode": code, "latencyMs": ms, "model": GROQ_MODEL, "reply": reply, "error": err})
 
     # 3. OpenRouter
     o_key = _get_key("OPENROUTER_API_KEY")
     if not o_key:
-        results.append({"id": "openrouter", "name": "Tier 3: OpenRouter", "envVar": "OPENROUTER_API_KEY", "configured": False, "working": False, "statusCode": 0, "latencyMs": 0, "model": "google/gemini-2.0-flash-exp:free", "reply": "", "error": "Key not set in .env.local / environment"})
+        results.append({"id": "openrouter", "name": "Tier 3: OpenRouter", "envVar": "OPENROUTER_API_KEY", "configured": False, "working": False, "statusCode": 0, "latencyMs": 0, "model": OPENROUTER_MODEL, "reply": "", "error": "Key not set in .env.local / environment"})
     else:
         ok, code, ms, body, err = _probe_http(
             "https://openrouter.ai/api/v1/chat/completions",
-            {"model": "google/gemini-2.0-flash-exp:free", "messages": [{"role": "user", "content": "Reply with exactly: OK"}], "max_tokens": 8},
-            {"Content-Type": "application/json", "Authorization": f"Bearer {o_key}", "HTTP-Referer": "https://clearloop.local", "X-Title": "Money Routing Tester"},
+            {"model": OPENROUTER_MODEL, "messages": [{"role": "user", "content": "Reply with exactly: OK"}], "max_tokens": 64},
+            {"Content-Type": "application/json", "Authorization": f"Bearer {o_key}", "HTTP-Referer": "https://clearloop.local", "X-Title": "Money Routing Tester", "User-Agent": DEFAULT_USER_AGENT},
         )
         reply = ""
         if ok and body:
@@ -623,7 +630,7 @@ def test_api_keys_live() -> dict[str, Any]:
                 reply = body["choices"][0]["message"]["content"].strip()[:60]
             except Exception:
                 reply = "200 OK"
-        results.append({"id": "openrouter", "name": "Tier 3: OpenRouter", "envVar": "OPENROUTER_API_KEY", "configured": True, "working": ok, "statusCode": code, "latencyMs": ms, "model": "google/gemini-2.0-flash-exp:free", "reply": reply, "error": err})
+        results.append({"id": "openrouter", "name": "Tier 3: OpenRouter", "envVar": "OPENROUTER_API_KEY", "configured": True, "working": ok, "statusCode": code, "latencyMs": ms, "model": OPENROUTER_MODEL, "reply": reply, "error": err})
 
     # 4. Setu GST/AA
     setu_id = _get_key("SETU_CLIENT_ID")
