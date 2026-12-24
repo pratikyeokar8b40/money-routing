@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 226" width="1000" height="226">
+  <rect width="1000" height="226" rx="16" fill="#ffffff" stroke="#e2e8f0"/>
+  <g font-family="Inter,Segoe UI,system-ui,sans-serif">
+    <text x="24" y="36" font-size="17" font-weight="800" fill="#0f172a">How to Use Money Routing in 5 Simple Steps</text>
+    
+        <rect x="20" y="58" width="182" height="148" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+        <circle cx="48" cy="84" r="14" fill="#10b981"/>
+        <text x="48" y="89" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">1</text>
+        <text x="70" y="89" font-size="12.5" font-weight="700" fill="#0f172a">Pick Company</text>
+        <text x="34" y="126" font-size="11.2" fill="#475569">Switch between 10 Indian</text><text x="34" y="142" font-size="11.2" fill="#475569">enterprises (Airtel,</text><text x="34" y="158" font-size="11.2" fill="#475569">Tata Steel, L&amp;T) in the</text><text x="34" y="174" font-size="11.2" fill="#475569">top bar.</text>
+        
+        <rect x="214" y="58" width="182" height="148" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+        <circle cx="242" cy="84" r="14" fill="#3b82f6"/>
+        <text x="242" y="89" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">2</text>
+        <text x="264" y="89" font-size="12.5" font-weight="700" fill="#0f172a">Upload Files</text>
+        <text x="228" y="126" font-size="11.2" fill="#475569">Drop a GST invoice,</text><text x="228" y="142" font-size="11.2" fill="#475569">20-row ERP CSV, or</text><text x="228" y="158" font-size="11.2" fill="#475569">2-page PDF from</text><text x="228" y="174" font-size="11.2" fill="#475569">test_data/.</text>
+        
+        <rect x="408" y="58" width="182" height="148" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+        <circle cx="436" cy="84" r="14" fill="#6366f1"/>
+        <text x="436" y="89" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">3</text>
+        <text x="458" y="89" font-size="12.5" font-weight="700" fill="#0f172a">AI &amp; GSTIN Gate</text>
+        <text x="422" y="126" font-size="11.2" fill="#475569">Luhn mod-36 checksum +</text><text x="422" y="142" font-size="11.2" fill="#475569">live Gemini/Groq audit</text><text x="422" y="158" font-size="11.2" fill="#475569">blocks fake GSTINs &amp;</text><text x="422" y="174" font-size="11.2" fill="#475569">fraud.</text>
+        
+        <rect x="602" y="58" width="182" height="148" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+        <circle cx="630" cy="84" r="14" fill="#f59e0b"/>
+        <text x="630" y="89" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">4</text>
+        <text x="652" y="89" font-size="12.5" font-weight="700" fill="#0f172a">Clear Loops</text>
+        <text x="616" y="126" font-size="11.2" fill="#475569">Click Auto-Clear to</text><text x="616" y="142" font-size="11.2" fill="#475569">cancel circular chains</text><text x="616" y="158" font-size="11.2" fill="#475569">with ₹0 cash on the live</text><text x="616" y="174" font-size="11.2" fill="#475569">graph.</text>
+        
+        <rect x="796" y="58" width="182" height="148" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+        <circle cx="824" cy="84" r="14" fill="#ec4899"/>
+        <text x="824" y="89" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">5</text>
+        <text x="846" y="89" font-size="12.5" font-weight="700" fill="#0f172a">NBFC &amp; Copilot</text>
+        <text x="810" y="126" font-size="11.2" fill="#475569">Score B2B CIBIL</text><text x="810" y="142" font-size="11.2" fill="#475569">(300–900), match 1.2%</text><text x="810" y="158" font-size="11.2" fill="#475569">bridge loans, or ask the</text><text x="810" y="174" font-size="11.2" fill="#475569">AI Copilot.</text>
+        
+  </g>
+</svg>

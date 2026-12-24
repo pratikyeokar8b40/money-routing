@@ -1,4 +1,4 @@
-# Money Routing v0.9.3 — Optional AI Agent, DuckDuckGo & Chroma RAG Dependencies
+# Money Routing v0.9.4 — Optional AI Agent, DuckDuckGo & Chroma RAG Dependencies
 # NOTE: The core web app (`python run.py`) runs with ZERO pip dependencies.
 # Install these inside your Python 3.1x virtual environment (.venv) to enable:
 #   - Live DuckDuckGo company intelligence search (`ddgs`)

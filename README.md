@@ -1,281 +1,240 @@
-<div align="center">
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/banner-dark.svg">
+    <img src="assets/readme/banner-light.svg" width="100%" alt="Money Routing: Clear circular Indian B2B debt with ₹0 bank cash. Verify every invoice with AI.">
+  </picture>
+</h1>
 
-# Money Routing
+<p align="center">
+  <a href="VERSION"><img src="https://img.shields.io/badge/version-v0.9.4-10b981?style=flat-square" alt="Version v0.9.4"></a>
+  <a href="https://money-routing.vercel.app/"><img src="https://img.shields.io/badge/live%20app-money--routing.vercel.app-10b981?style=flat-square&logo=vercel&logoColor=white" alt="Live App on Vercel"></a>
+  <a href="https://money-routing.vercel.app/test"><img src="https://img.shields.io/badge/live%20diagnostics-%2Ftest-6366f1?style=flat-square&logo=statuspage&logoColor=white" alt="Live /test Diagnostics"></a>
+  <img src="https://img.shields.io/badge/AI%20tiers-3%2F3%20live-6366f1?style=flat-square" alt="3 of 3 AI Tiers Live">
+  <a href="run.py"><img src="https://img.shields.io/badge/python-3.10%2B%20stdlib-3b82f6?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+"></a>
+  <a href="tests/test_netting.py"><img src="https://img.shields.io/badge/tests-9%2F9%20passing-10b981?style=flat-square" alt="9 of 9 Tests Passing"></a>
+  <a href="test_data/README.md"><img src="https://img.shields.io/badge/test%20suite-7%20real%20files-f59e0b?style=flat-square" alt="7 Bundled Test Files"></a>
+</p>
 
-### Indian B2B Multilateral Zero-Cash Clearinghouse, NBFC Bridge Lending, AI B2B Credit Bureau & Verification Copilot
+<p align="center">
+  <sub><a href="https://money-routing.vercel.app/"><b>Live Website</b></a> &middot; <a href="https://money-routing.vercel.app/test"><b>Verify Live (/test)</b></a> &middot; <a href="#how-to-use-the-website">How to Use</a> &middot; <a href="#tech-stack-frameworks--file-map">Tech Stack &amp; Files</a> &middot; <a href="test_data/README.md">Test Data Suite</a> &middot; <a href="#run-locally-or-deploy">Quick Start</a></sub>
+</p>
 
-[![Version](https://img.shields.io/badge/version-v0.9.3-4f46e5?style=for-the-badge)](VERSION)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-10b981?style=for-the-badge&logo=vercel&logoColor=white)](https://money-routing.vercel.app/)
-[![Live /test Diagnostics](https://img.shields.io/badge/Live%20API%20Tester-%2Ftest-6366f1?style=for-the-badge&logo=statuspage&logoColor=white)](https://money-routing.vercel.app/test)
-[![Python](https://img.shields.io/badge/Python-3.10%2B%20Stdlib-3776ab?style=for-the-badge&logo=python&logoColor=white)](run.py)
-[![Frontend](https://img.shields.io/badge/Frontend-Zero--Build%20HTML5%20Canvas-f59e0b?style=for-the-badge)](index.html)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-9%2F9%20Passing-059669?style=for-the-badge)](tests/test_netting.py)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/stats-dark.svg">
+    <img src="assets/readme/stats-light.svg" width="880" alt="Money Routing key metrics: ₹0 bank cash to clear circular debt, 3 of 3 live AI failover tiers, 300-900 B2B CIBIL credit bureau, and 100% exact net-balance invariance.">
+  </picture>
+</p>
 
-*Extinguish circular Indian B2B debt with **₹0 bank cash**, unlock working capital before payroll & GST deadlines, and verify every invoice with Indian GSTIN Luhn mod-36 math + 3-tier AI failover.*
+<p align="center"><b>Cancel circular Indian B2B invoices with ₹0 cash. Catch fake GSTINs before money moves.</b></p>
 
-[Live App](https://money-routing.vercel.app/) · [Live `/test` Diagnostics](https://money-routing.vercel.app/test) · [Test Data Suite](test_data/README.md) · [How It Works](#-how-it-works) · [Architecture](#-system-architecture) · [Core Concepts](#-core-concepts--math) · [Quick Start](#-step-by-step-setup--how-to-run) · [AI Agent Kit](#-ai-agent-kit-langchain--chroma-rag)
-
-</div>
-
----
-
-## Live Deployment & Instant Verification (`/test`)
-
-You can verify the live platform, database connection, and all 3 AI failover tiers in your browser right now—no setup required:
-
-| Live Endpoint | URL | What It Verifies |
-| :--- | :--- | :--- |
-| **Live Web App** | [https://money-routing.vercel.app/](https://money-routing.vercel.app/) | Full Money Routing platform: Multilateral Clearinghouse, NBFC Bridge Lending, AI Risk & Underwriter, Verification Tracker & Copilot. |
-| **Live API & System Tester (`/test`)** | [https://money-routing.vercel.app/test](https://money-routing.vercel.app/test) | Interactive diagnostics dashboard that runs **real live HTTP probes** against Gemini, Groq, OpenRouter, Setu, Supabase DB, and core math engines. |
-| **Live Health Check (JSON)** | [https://money-routing.vercel.app/api/health](https://money-routing.vercel.app/api/health) | Confirms deployed version (`v0.9.3`), Vercel runtime, Supabase connectivity, and active AI tier. |
-| **Live 3-Tier AI Key Probe (JSON)** | [https://money-routing.vercel.app/api/ai/test](https://money-routing.vercel.app/api/ai/test) | Pings all 3 AI providers live and returns HTTP status, latency (ms), verified model ID, and `workingAiCount` (`3/3`). |
-
-### How `/test` Works
-1. Opening [`/test`](https://money-routing.vercel.app/test) automatically triggers `POST /api/ai/test` and `GET /api/health` on the backend (Vercel Serverless in production or `backend/server.py` locally).
-2. Each AI tier receives a live probe request (`"Reply with exactly: OK"`) with strict timeouts:
-   - **Tier 1 — Google Gemini:** `gemini-3.5-flash-lite` (Text + Multimodal Vision)
-   - **Tier 2 — Groq LPU:** `qwen/qwen3.8-27b` (Ultra-fast text failover)
-   - **Tier 3 — OpenRouter:** `nvidia/nemotron-3.5-super-vl:free` (Safety-net backup)
-3. The dashboard displays exact HTTP status codes (`200 OK`), round-trip latency in milliseconds, Setu GST/AA credential status, database persistence health, and in-browser deterministic math checks (GSTIN Luhn mod-36 + DFS cycle netting).
-
-### Ready-to-Use Test Data Suite (`test_data/`)
-Want to test every feature with realistic multi-page Indian B2B corporate files? See [`test_data/README.md`](test_data/README.md) for 7 bundled test files:
-- **`01_company_dossier_bharat_precision_clean.md`** — Clean FY23–26 corporate dossier (valid GSTIN `27AABCB4821K1ZQ`) → tests **Approve / Tier A+** underwriting.
-- **`02_company_dossier_deccan_infra_high_risk.md`** — Distressed company with NACH bounces, NCLT notice & invalid GSTIN (`27AAACD9988M1Z9`) → tests **Decline / High Risk** detection.
-- **`03_financial_statement_sahyadri_auto.pdf`** — Real **2-page formatted PDF** financial statement (`27AADCS7412N1Z0`) → tests multimodal PDF upload & `pypdf` + Chroma RAG ingestion.
-- **`04_bulk_invoices_multi_cycle.csv`** — 20-row ERP invoice batch (18 valid multi-counterparty invoices + 2 intentional error rows) → tests Bulk CSV Import & multilateral netting.
-- **`05_invoice_clean_tata_steel.md`** & **`06_invoice_fraud_anomaly_shell.md`** — Clean GST invoice vs. fraud invoice (invalid GSTIN `27ZZZZZ9999Z9Z9`, rigged GST math, missing e-Way Bill) → tests **AI Invoice Verifier**.
-- **`07_trade_credit_subrogation_claim_case.md`** — Full 90-day default & `SUB-9042` 80% protection pool payout walkthrough.
-
----
-
-## Why Money Routing?
-
-Across Indian B2B supply chains, healthy enterprises routinely face a **working-capital gridlock**:
-
-- **Company A** owes **Company B** ₹30 L
-- **Company B** owes **Company C** ₹40 L
-- **Company C** owes **Company A** ₹45 L
-
-Even though **₹90 L** of those obligations cancel each other out mathematically, every company waits on cash inflows before paying salaries on the 30th or GST on the 20th—forcing SMEs into expensive 14–18% working-capital credit lines.
-
-**Money Routing** solves this in four integrated layers:
-
-1. **Zero-Cash Multilateral Netting**: Runs Depth-First Search (DFS) cycle detection on verified B2B invoices to cancel closed debt loops (`A → B → C → A`) simultaneously using **₹0 bank cash**, proving strict mathematical **Net-Balance Invariance** ($\Delta \text{Net}_i = 0$ for every company).
-2. **Document Approval Gate & GSTIN Verification**: Every uploaded invoice or CSV/JSON ERP batch enters a **`PENDING_APPROVAL`** quarantine queue and is checked with official 15-character **Indian GSTIN regex + Luhn mod-36 checksum**, duplicate guards, and AI fraud auditing before it ever reflects on the live Payment Dependency Graph.
-3. **B2B CIBIL (300–900) & NBFC Closed-Loop Escrow**: Remaining open chains that cannot be netted to zero are scored on a live **B2B Credit Bureau**. Debtors with **B2B CIBIL ≥ 750** are matched with Partner NBFCs (AU Small Finance Bank, Bajaj Finserv SME, Ujjivan SFB, Lendingkart) at a **1.2% bridge rate**, backed by a **1.5% Trade Credit Protection Pool** and legal **`SUB-XXXX`** subrogation contracts with receivable auto-intercept.
-4. **Live Verification Checkpoints & Client-Personalized Copilot**: A real-time sidebar **Verification Status** tracker shows exact checkpoints cleared vs. remaining (out of 6), while the floating **Money Routing Copilot** dynamically adapts to whichever client is logged in.
-
----
-
-## System Architecture
-
-![Money Routing System Architecture](docs/diagrams/architecture.svg)
-
----
-
-## How It Works
-
-### 1. Zero-Cash Multilateral Netting (Pictorial Example)
-
-![Zero-Cash Multilateral Netting Diagram](docs/diagrams/zero-cash-netting.svg)
-
-- **Before Netting**: ₹115 L of gross B2B debt is locked in a 3-company loop (`Airtel → UltraTech → L&T → Airtel`).
-- **Bottleneck Subtraction**: Money Routing finds the minimum edge in the cycle (`min(30, 40, 45) = ₹30 L`) and subtracts ₹30 L from every edge simultaneously.
-- **After Netting**: **₹90 L** (`3 × ₹30 L`) is extinguished with **₹0 bank cash**, charging only a **0.3% multilateral netting fee** (₹0.27 L). Every company's exact net balance (`Receivables - Payables`) remains **100% unchanged** (`+₹15 L`, `-₹5 L`, `-₹10 L`).
-
----
-
-### 2. Document Approval Gate, Verification Checkpoints & AI Agent Flow
-
-![Approval Gate and AI Agent Verification Workflow](docs/diagrams/agent-workflow.svg)
-
----
-
-### 3. 3-Tier AI Failover Router (Zero-Downtime Design)
-
-```mermaid
-flowchart LR
-    A["Client / Admin Request<br/>(Invoice Audit · Underwriting · Optimizer)"] --> B{"Tier 1<br/>GEMINI_API_KEY?"}
-    B -- "Active" --> C["Google Gemini<br/>Vision OCR + Text"]
-    B -- "Missing / Error" --> D{"Tier 2<br/>GROQ_API_KEY?"}
-    D -- "Active" --> E["Groq LPU<br/>Fast Text Inference"]
-    D -- "Missing / Error" --> F{"Tier 3<br/>OPENROUTER_API_KEY?"}
-    F -- "Active" --> G["OpenRouter<br/>Multi-Model Backup"]
-    F -- "Offline / No Keys" --> H["Offline Deterministic Engine<br/>GSTIN Luhn mod-36 + Ledger Math"]
-    C & E & G & H --> I["Structured JSON Verdict<br/>+ Live UI Update"]
-```
-
----
-
-## Core Concepts & Math
-
-| Concept | Mechanism / Formula | Business Impact |
-| :--- | :--- | :--- |
-| **Multilateral Cycle Netting** | Iterative DFS finds simple cycles $C = (v_1 \to v_2 \to \dots \to v_k \to v_1)$; bottleneck $b = \min_{e \in C} w(e)$; gross debt cleared $= k \cdot b$ | Eliminates circular B2B debt with **₹0 cash** and **0.3%** netting fee |
-| **Net-Balance Invariance** | $\text{Net}_i = \sum \text{Recv}_i - \sum \text{Pay}_i$; after subtracting $b$ from both 1 incoming and 1 outgoing edge of $v_i$, $\Delta \text{Net}_i = (-b) - (-b) = 0$ | Legally auditable set-off under Indian Contract Act; generates downloadable HTML Set-Off Certificates |
-| **Indian GSTIN Luhn mod-36** | Regex `^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$` + 37 Indian state codes + PAN entity decoder + base-36 weighted checksum for 15th char | Catches fake or mistyped GSTINs offline in `<1 ms` with zero API cost |
-| **Pending Approval Gate** | Client Portal submissions & CSV/JSON uploads enter `PENDING_APPROVAL` and are excluded from the Canvas Graph until approved by AI Audit or Admin | Prevents unverified or duplicate invoices from polluting live clearing cycles |
-| **B2B CIBIL (300–900)** | Weighted composite of historical settlement ratio, netting participation, receivables coverage, and revenue scale (`A+` ≥ 820, `A` ≥ 750, `B` ≥ 680, `C` < 680) | Instant NBFC Closed-Loop Escrow eligibility (`≥ 750` @ **1.2%** bridge rate) |
-| **3-Layer Platform Revenue** | `0.3%` Multilateral Netting Fee + `1.5%` Trade Credit Protection Pool + `0.8%` NBFC Origination Commission | Sustainable fintech unit economics on every 30th Payday Clearing Run |
-| **6-Checkpoint Verification** | Tracks (1) GSTIN Checksum, (2) Pool KYC, (3) Pending Invoice Audits, (4) B2B CIBIL ≥ 750, (5) Netting Cycle, (6) NBFC/Protection Status | Live sidebar progress bar (`Cleared` vs. `Remaining`) + dedicated Verification view |
-| **Client-Personalized Copilot** | Floating bottom-right widget synced live to active client workspace with realistic typing delay and zero API failures | Instant answers on remaining dues, next/last due dates, checkpoints, and CIBIL |
-
----
-
-## Tech Stack
-
-| Layer | Technology | Role in Money Routing |
-| :--- | :--- | :--- |
-| **Frontend UI** | Vanilla HTML5, CSS3 (Light/Dark DropX SaaS theme), Classic JS | Zero-build, instant load, responsive tables, Undo stack, 2–3s processing loader |
-| **Graph Engine** | Custom HTML5 `<canvas>` (`js/graph.js`) | Interactive directed payment graph with cycle/chain highlighting & hover tooltips |
-| **Local Backend** | Python 3.10+ stdlib (`run.py`, `backend/server.py`) | Zero `pip install` local HTTP server, REST API, SQLite persistence, live LAN sharing |
-| **Cloud Backend** | Vercel Serverless Functions (`api/*.js`, `vercel.json`) | Live production deployment at `money-routing.vercel.app` with `/api/ai/*` & `/api/state` |
-| **Database** | Local SQLite (`data/clearloop.db`) + Cloud Supabase (`supabase/schema.sql`) | ACID local persistence with seamless switch to PostgreSQL via `.env.local` |
-| **AI & Agents** | 3-Tier Failover (`Gemini → Groq → OpenRouter`) + LangChain / Chroma RAG (`agent.py`, `shared_tools.py`) | Invoice OCR/fraud audit, NBFC underwriting, PDF RAG, and 13 decorated LLM tools |
-
----
-
-## Step-by-Step Setup & How to Run
-
-### Option 1: Run the Main Web App Locally (Zero Dependencies — Recommended)
-
-Money Routing's core web platform requires **zero `pip install`** and **zero `npm install`**.
-
-**Step 1 — Clone or extract the repository:**
-```bash
-git clone <your-repo-url>
-cd money-routing
-```
-
-**Step 2 — (Optional) Configure API keys & database in `.env.local`:**
-```bash
-cp .env.example .env.local
-```
-Open `.env.local` and fill in any keys you want (all are optional — the app runs 100% offline with its deterministic engine if left blank):
-```env
-# 3-Tier AI Failover (optional)
-GEMINI_API_KEY=your_gemini_key_here
-GROQ_API_KEY=your_groq_key_here
-OPENROUTER_API_KEY=your_openrouter_key_here
-
-# Database Backend: "sqlite" (default) or "supabase"
-DB_BACKEND=sqlite
-SQLITE_PATH=data/clearloop.db
-```
-> **Security Note:** API keys and database credentials are **never** entered in the browser UI. They are loaded strictly from `.env.local` (git-ignored) or Vercel Environment Variables.
-
-**Step 3 — Start the live server:**
 ```bash
 python run.py
 ```
-You will see:
-```text
-================================================================
-  Money Routing v0.9.3 — B2B Multilateral Clearinghouse (LIVE)
-================================================================
-  Local URL   : http://localhost:8000
-  Network URL : http://<your-lan-ip>:8000
-  Database    : Local SQLite (data/clearloop.db)
-  Health API  : http://localhost:8000/api/health
-================================================================
-```
-Open **`http://localhost:8000`** in your browser.
 
----
+<p align="center">
+  <a href="https://money-routing.vercel.app/test">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/readme/strip-dark.svg">
+      <img src="assets/readme/strip-light.svg" width="880" alt="Live on Vercel — Click to verify all 3 AI keys, database, and math engines in real time at money-routing.vercel.app/test">
+    </picture>
+  </a>
+</p>
 
-### Option 2: Run the Automated Unit Test Suite
+<p align="center"><img src="assets/readme/line.svg" width="100%" height="4" alt=""></p>
 
-Verify all 9 core tests (DFS cycle detection, net-balance invariance, CSV bulk parsing, SQLite persistence, GSTIN Luhn mod-36 checksum, and AI underwriting fallbacks):
+## What Problem Does Money Routing Solve? *(In Plain English)*
+
+Every month before the **20th (GST deadline)** and **30th (payroll deadline)**, healthy Indian businesses get stuck waiting for cash—even when the money is just going around in a circle:
+
+- **Company A** owes **Company B** ₹30 Lakhs.
+- **Company B** owes **Company C** ₹40 Lakhs.
+- **Company C** owes **Company A** ₹45 Lakhs.
+
+Nobody wants to pay first because they are waiting to be paid. So businesses take expensive **14–18% bank working-capital loans** just to survive the month.
+
+**Money Routing** detects that closed loop automatically and cancels **₹30 Lakhs off all three invoices at once**—wiping out **₹90 Lakhs of debt using ₹0 of bank cash**, while keeping every company's exact net balance (`Receivables − Payables`) **100% mathematically unchanged**.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/problem-vs-solution-dark.svg">
+    <img src="assets/readme/problem-vs-solution-light.svg" width="880" alt="Before vs After: Traditional cash gridlock freezes ₹115 L in a 3-company loop. Money Routing subtracts ₹30 L simultaneously, clearing ₹90 L with ₹0 cash while preserving exact net balances.">
+  </picture>
+</p>
+
+<details>
+<summary><b>See the exact before &amp; after math (Net-Balance Invariance Proof)</b></summary>
+<br>
+
+| Company | Before: Receives / Owes | Net Position Before | After Netting (₹30 L Cleared) | Net Position After | Change |
+| :--- | :--- | ---: | :--- | ---: | :---: |
+| **Company A (Airtel)** | +₹45 L / −₹30 L | **+₹15 L** | +₹15 L / ₹0 | **+₹15 L** | **₹0** |
+| **Company B (UltraTech)** | +₹30 L / −₹40 L | **−₹10 L** | ₹0 / −₹10 L | **−₹10 L** | **₹0** |
+| **Company C (L&amp;T)** | +₹40 L / −₹45 L | **−₹5 L** | +₹10 L / −₹15 L | **−₹5 L** | **₹0** |
+
+Every single rupee of net wealth stays identical. Only the circular deadlock disappears—for a **0.3% netting fee** instead of 18% bank interest.
+
+</details>
+
+<p align="center"><img src="assets/readme/line.svg" width="100%" height="4" alt=""></p>
+
+## How to Use the Website
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/how-to-use-dark.svg">
+    <img src="assets/readme/how-to-use-light.svg" width="880" alt="5 simple steps to use Money Routing: 1 Pick Company, 2 Upload Invoice/CSV/PDF, 3 AI & GSTIN Gate, 4 Clear Debt Loops, 5 NBFC Bridge & Copilot.">
+  </picture>
+</p>
+
+### Verify Live Right Now (Zero Setup)
+
+| What You Want to Check | Live Link | What Happens When You Open It |
+| :--- | :--- | :--- |
+| **Use the Full Platform** | [**money-routing.vercel.app**](https://money-routing.vercel.app/) | Opens the live dashboard with 10 Indian enterprises, interactive Payment Graph, AI Risk &amp; Underwriter, Verification Tracker &amp; Copilot. |
+| **Verify Live AI &amp; System Health** | [**money-routing.vercel.app/test**](https://money-routing.vercel.app/test) | Runs **real live HTTP probes** against Gemini, Groq, OpenRouter, Setu config, Supabase DB, and core math engines—showing live latency in ms. |
+| **Raw Health JSON** | [**/api/health**](https://money-routing.vercel.app/api/health) | Shows deployed version (`v0.9.4`), runtime status, Supabase status, and active AI tier. |
+| **Raw 3-Tier AI Probe JSON** | [**/api/ai/test**](https://money-routing.vercel.app/api/ai/test) | Returns live HTTP status (`200 OK`), model IDs, and `workingAiCount` (`3/3`). |
+
+### Try Every Feature in 2 Minutes Using `test_data/`
+
+We bundled **7 full-length, realistic Indian B2B test files** inside [`test_data/`](test_data/README.md) so anyone can test both **clean approvals** and **fraud/default detection** immediately:
+
+| File in `test_data/` | Where to Upload on the Website | What You Will See |
+| :--- | :--- | :--- |
+| `01_company_dossier_bharat_precision_clean.md` | **AI Risk &amp; Underwriter** → Company Risk Intelligence | Valid GSTIN (`27AABCB4821K1ZQ`), **Trust Score ≥ 80**, **B2B CIBIL ≥ 780 (Tier A/A+)**, NBFC Eligible. |
+| `02_company_dossier_deccan_infra_high_risk.md` | **AI Risk &amp; Underwriter** → Company Risk Intelligence | Catches invalid GSTIN (`27AAACD9988M1Z9`), NACH bounces &amp; NCLT notice → **High Risk / Ineligible**. |
+| `03_financial_statement_sahyadri_auto.pdf` | **AI Risk &amp; Underwriter** → Upload PDF (`#intel-file`) | Real **2-page formatted PDF** analyzed live via Gemini Vision (Vercel) or `pypdf` + Chroma RAG (Local). |
+| `04_bulk_invoices_multi_cycle.csv` | **My Invoices** → Bulk CSV Import *(as `AIRTEL`)* | Imports **18 valid invoices** across 9 companies and cleanly rejects **2 intentional bad rows**. |
+| `05_invoice_clean_tata_steel.md` | **AI Risk &amp; Underwriter** → AI Invoice Verifier | Valid GSTINs + exact 18% GST math + IRN/e-Way Bill → **`VERIFIED`**. |
+| `06_invoice_fraud_anomaly_shell.md` | **AI Risk &amp; Underwriter** → AI Invoice Verifier | Flags invalid GSTIN (`27ZZZZZ9999Z9Z9`), rigged GST math &amp; missing e-Way Bill → **`HIGH_RISK`**. |
+| `07_trade_credit_subrogation_claim_case.md` | **Trade Credit Protection** / **AI Copilot** | Walks through `SUB-9042` 90-day default, 80% protection payout (₹36 L) &amp; receivable auto-intercept. |
+
+<p align="center"><img src="assets/readme/line.svg" width="100%" height="4" alt=""></p>
+
+## Tech Stack, Frameworks &amp; File Map
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/tech-stack-dark.svg">
+    <img src="assets/readme/tech-stack-light.svg" width="880" alt="Money Routing Tech Stack: Zero-Build HTML5/Canvas Frontend, Deterministic DFS & GSTIN Math Engine, 3-Tier AI Failover (Gemini, Groq, OpenRouter), LangChain + DuckDuckGo + Chroma RAG Agent Kit, and Dual Local Python/SQLite + Vercel Node/Supabase Runtime.">
+  </picture>
+</p>
+
+### Frameworks &amp; Technologies Used
+
+| Layer | Technologies &amp; Frameworks | Why We Chose It |
+| :--- | :--- | :--- |
+| **Frontend &amp; Graph UI** | HTML5, CSS3, Vanilla ES6 JavaScript, HTML5 Canvas 2D | Zero build step, instant loads, custom interactive Payment Dependency Graph &amp; floating Copilot widget. |
+| **Core Financial Math** | Depth-First Search (DFS) Cycle Netting, Indian GSTIN Regex + **Luhn mod-36 Checksum**, B2B CIBIL Scoring (300–900) | 100% deterministic, auditable math—AI never hallucinates accounting balances. |
+| **3-Tier Live AI Failover** | **Tier 1:** Google Gemini (`gemini-3.5-flash-lite`) · **Tier 2:** Groq LPU (`qwen/qwen3.8-27b`) · **Tier 3:** OpenRouter (`nvidia/nemotron-3.5-super-vl:free`) | Automatic failover across 3 providers with 7s timeouts + custom `User-Agent` headers so AI never goes down. |
+| **RAG &amp; AI Agent Kit** | **LangChain**, **DuckDuckGo (`ddgs`)**, **ChromaDB**, **HuggingFace** (`all-MiniLM-L6-v2`), **Ollama** (`qwen3:0.6b`), **PyPDF**, **Gradio** | API-keys-first research pipeline with local Ollama/HuggingFace fallback and 14 `@tool`-wrapped financial verifiers. |
+| **Local Server &amp; DB** | Python 3.10+ Standard Library (`http.server`, `sqlite3`, `urllib`) | Core web app runs locally with **zero `pip install` required**; optional `.venv` unlocks LangChain/RAG. |
+| **Cloud Production** | **Vercel** Serverless Functions (Node.js) + **Supabase** (PostgreSQL REST) | Free-tier cloud deployment with live `/test` diagnostics and persistent cloud ledger state. |
+
+### What Every File in This Repository Does
+
+| File / Folder | Role &amp; Framework |
+| :--- | :--- |
+| `index.html` &amp; `css/styles.css` | Single-page FinTech workspace UI: Dashboard, Client Portal, Payment Graph, Clearinghouse, AI Risk &amp; Underwriter, Verification Tracker, and `/test` Diagnostics. |
+| `js/app.js` | Main UI controller: state sync, CSV/PDF/Markdown uploaders, AI verdict persistence onto invoices &amp; companies, and live `/test` runner. |
+| `js/netting-engine.js` | Client-side DFS multilateral debt cycle detector, working-capital savings math, and B2B CIBIL (300–900) calculator. |
+| `js/agent-orchestrator.js` | 4-Agent clearing pipeline: Agent 1 (GSTIN checksum + AI fraud gate), Agent 2 (zero-cash netting), Agent 3 (AI-gated NBFC matching), Agent 4 (`SUB-XXXX` subrogation). |
+| `js/copilot.js` | Floating client-personalized **Money Routing Copilot** wired to live `POST /api/ai/chat` (Gemini → Groq → OpenRouter) with instant offline fallback. |
+| `js/graph.js`, `js/store.js`, `js/ai-client.js` | Interactive Canvas 2D debt graph renderer, localStorage/API persistence adapter, and frontend AI client. |
+| `run.py` &amp; `backend/server.py` | Zero-dependency Python HTTP server serving the frontend + all `/api/*` endpoints (`/api/health`, `/api/state`, `/api/ai/test`, `/api/ai/chat`, `/api/ai/company-intel`, `/api/ai/verify-invoice`, `/api/ai/underwrite`). |
+| `backend/ai_engine.py` | 3-Tier AI Failover Router, live `/api/ai/test` key probes, GSTIN Luhn mod-36 engine, invoice auditor, credit underwriter, profit optimizer, and Copilot chat handler. |
+| `backend/company_intel.py` | 5-stage Company Risk Intelligence pipeline: GSTIN Check → DuckDuckGo Search → Chroma RAG → LLM Synthesis → Trust Score &amp; B2B CIBIL. |
+| `backend/netting_service.py` &amp; `backend/db.py` | Server-side Python DFS netting engine, CSV parser, and dual SQLite / Supabase persistence store. |
+| `api/ai.js`, `api/health.js`, `api/state.js`, `api/netting.js`, `vercel.json` | Vercel Node.js serverless mirrors of every API endpoint + SPA routing so `/test` and `/api/*` run seamlessly in production. |
+| `llm.py`, `rag_service.py`, `rag.py`, `shared_tools.py`, `agent.py` | Standalone LangChain + Chroma RAG + Gradio Agent Kit exposing all 14 deterministic math &amp; verification functions as LLM `@tool`s. |
+| `tests/test_netting.py` &amp; `test_data/` | 9 automated unit tests (`python run.py --test`) + 7 realistic corporate test files (dossiers, 2-page PDF, 20-row CSV, clean &amp; fraud invoices). |
+
+<p align="center"><img src="assets/readme/line.svg" width="100%" height="4" alt=""></p>
+
+## System Architecture &amp; AI Verification Flow
+
+<details open>
+<summary><b>System Architecture Diagram</b></summary>
+<br>
+<p align="center">
+  <img src="docs/diagrams/architecture.svg" width="880" alt="Money Routing System Architecture">
+</p>
+</details>
+
+<details>
+<summary><b>Document Approval Gate, 6 Checkpoints &amp; AI Agent Workflow</b></summary>
+<br>
+<p align="center">
+  <img src="docs/diagrams/agent-workflow.svg" width="880" alt="Approval Gate and AI Agent Verification Workflow">
+</p>
+</details>
+
+<details>
+<summary><b>Zero-Cash Multilateral Netting Diagram</b></summary>
+<br>
+<p align="center">
+  <img src="docs/diagrams/zero-cash-netting.svg" width="880" alt="Zero-Cash Multilateral Netting Diagram">
+</p>
+</details>
+
+<p align="center"><img src="assets/readme/line.svg" width="100%" height="4" alt=""></p>
+
+## Run Locally or Deploy
+
+### 1. Instant Local Run *(Zero Dependencies)*
 
 ```bash
-python run.py --test
+git clone <your-repo-url>
+cd money-routing
+python run.py
 ```
 
----
+Open **`http://localhost:8000`** for the app or **`http://localhost:8000/test`** for live API diagnostics.
 
-### Option 3: Run the LangChain + Chroma RAG + Gradio AI Agent Console
+<details>
+<summary><b>2. Full Local AI + DuckDuckGo + Chroma RAG Setup (Windows PowerShell `.venv`)</b></summary>
+<br>
 
-All 13 deterministic math, regex, GSTIN checksum, netting, and underwriting functions from `backend/` are wrapped as `@tool`-decorated functions in `shared_tools.py` for autonomous LLM tool calling.
+```powershell
+# Create & activate Python 3.1x virtual environment
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
 
-**Step 1 — Install optional agent dependencies:**
-```bash
+# Install optional LangChain, DuckDuckGo & Chroma RAG packages
+python -m pip install --upgrade pip
 pip install -r requirements-agents.txt
+
+# Run unit tests (9/9) and start server
+python run.py --test
+python run.py --port 8000
 ```
 
-**Step 2 — Add your provider key in `llm.py` (`API_KEY`) or `.env.local` (`CLEARLOOP_API_KEY`).**
+Create a `.env.local` file in the project root (already excluded by `.gitignore`):
 
-**Step 3 — Launch the Gradio Agent & PDF RAG Console:**
-```bash
-python agent.py
+```env
+GEMINI_API_KEY=your_gemini_key
+GROQ_API_KEY=your_groq_key
+OPENROUTER_API_KEY=your_openrouter_key
+LLM_MODE=auto
+EMBEDDING_MODE=auto
+OLLAMA_MODEL=qwen3:0.6b
 ```
 
----
+</details>
 
-### Option 4: Deploy to Vercel (Cloud Demo)
+<details>
+<summary><b>3. Deploy to Vercel (Production Cloud)</b></summary>
+<br>
 
-1. Push the repository to GitHub and import it in [Vercel](https://vercel.com/).
-2. Add your environment variables (`GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, and optionally `SUPABASE_PROJECT_ID`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SECRET_KEY`) in **Project Settings → Environment Variables**.
-3. Deploy — `vercel.json` automatically routes `/api/ai/:action`, `/api/state`, `/api/health`, and `/api/netting` to the Node.js serverless functions in `api/`.
+1. Import this GitHub repository into **Vercel** (Framework Preset: **Other**, no build command needed).
+2. Add `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` (and optionally `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SECRET_KEY`, `DB_BACKEND=supabase`) in **Project Settings → Environment Variables**.
+3. Deploy and visit **`/test`** to confirm `workingAiCount: 3/3` live.
 
----
+</details>
 
-## REST API Reference
+<p align="center"><img src="assets/readme/line.svg" width="100%" height="4" alt=""></p>
 
-| Endpoint | Method | Description |
-| :--- | :---: | :--- |
-| `/api/health` | `GET` | Server health, version, active database backend, and uptime check |
-| `/api/state` | `GET` / `PUT` | Load or persist full clearinghouse pool (companies, invoices, settlements, bridge loans) |
-| `/api/reset` | `POST` | Reset local SQLite ledger back to the 10-company pre-seeded Indian B2B demo pool |
-| `/api/ai/status` | `GET` | Read-only 3-Tier AI Engine & Setu configuration status (never exposes secret values) |
-| `/api/ai/verify` | `POST` | Audit invoice/document via GSTIN Luhn mod-36 + duplicate guard + 3-tier AI Vision/Text |
-| `/api/ai/underwrite` | `POST` | Compute B2B CIBIL (300–900) and Partner NBFC Closed-Loop Escrow eligibility |
-| `/api/ai/optimize` | `POST` | Rank highest-ROI NBFC bridge chains and flag pre-30th cash-crunch companies |
-| `/api/netting/preview` | `POST` | Preview zero-cash closed loops and net-balance invariance without mutating state |
-
----
-
-## Repository Structure
-
-```text
-money-routing/
-├── index.html                  # Main single-page DropX SaaS interface
-├── run.py                      # One-click local launcher + --test runner
-├── VERSION                     # Semantic release version (0.9.3)
-├── vercel.json                 # Vercel serverless rewrites
-├── .env.example                # Safe environment variable reference template
-├── css/
-│   └── styles.css              # Light/Dark theme, responsive tables, Copilot & Verification UI
-├── js/
-│   ├── app.js                  # Main UI controller, Approval Gate, Verification Status, Undo stack
-│   ├── copilot.js              # Client-personalized floating Money Routing Copilot widget
-│   ├── graph.js                # Interactive HTML5 Canvas Payment Dependency Graph
-│   ├── netting-engine.js       # Client-side DFS cycle solver, NBFC bridge & B2B CIBIL math
-│   ├── ai-client.js            # Browser client for /api/ai/* with offline fallback
-│   ├── storage.js              # Unified SQLite API / Supabase / localStorage adapter
-│   └── data.js                 # Pre-seeded 10-company Indian B2B corporate pool
-├── backend/
-│   ├── server.py               # Zero-dependency Python HTTP + REST API server
-│   ├── db.py                   # SQLite & Supabase persistence layer
-│   ├── netting_service.py      # Canonical Python DFS netting & working-capital math
-│   └── ai_engine.py            # 3-Tier AI router + Indian GSTIN Luhn mod-36 validator
-├── api/                        # Vercel Node.js serverless endpoints (health, state, ai, netting)
-├── agent.py                    # LangChain create_agent + Gradio AI console
-├── shared_tools.py             # 13 @tool-decorated wrappers over all backend math & verification logic
-├── rag.py                      # Chroma vector DB + MiniLM-L6-v2 PDF RAG pipeline
-├── llm.py                      # API_KEY & LLM provider configuration
-├── requirements-agents.txt     # Optional deps for agent.py (not needed for run.py)
-├── supabase/schema.sql         # PostgreSQL schema for Cloud Supabase persistence
-├── sample-imports/             # Ready-to-test ERP CSV & JSON invoice batches
-├── tests/test_netting.py       # 9 automated unit tests
-└── docs/diagrams/              # Vector SVG diagrams embedded in this README
-    ├── architecture.svg
-    ├── zero-cash-netting.svg
-    └── agent-workflow.svg
-```
-
----
-
-## License
-
-Built for Indian B2B Fintech & Hackathon demonstration. See `HANDOVER.md` for release history and deployment notes.
+<p align="center">
+  <sub><b>Money Routing v0.9.4</b> &middot; Indian B2B Multilateral Clearinghouse, NBFC Escrow Bridge &amp; AI Credit Bureau &middot; <a href="https://money-routing.vercel.app/">Live App</a> &middot; <a href="https://money-routing.vercel.app/test">Live /test</a> &middot; <a href="test_data/README.md">Test Suite</a></sub>
+</p>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 260" width="1100" height="260">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111c36"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="55%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#6366f1" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1100" height="260" rx="18" fill="url(#bg)" stroke="#1e293b" stroke-width="1.5"/>
+  <rect width="1100" height="260" rx="18" fill="url(#grid)"/>
+  <rect x="0" y="0" width="1100" height="5" rx="2" fill="url(#accent)"/>
+
+  <!-- Logo Emblem -->
+  <g transform="translate(64, 58)">
+    <rect width="64" height="64" rx="16" fill="url(#accent)"/>
+    <text x="32" y="42" text-anchor="middle" font-family="Inter,Segoe UI,system-ui,sans-serif" font-size="26" font-weight="800" fill="#ffffff">MR</text>
+  </g>
+
+  <!-- Brand Title & Tagline -->
+  <text x="148" y="92" font-family="Inter,Segoe UI,system-ui,sans-serif" font-size="44" font-weight="800" fill="#f8fafc" letter-spacing="-1">Money Routing</text>
+  <text x="148" y="128" font-family="Inter,Segoe UI,system-ui,sans-serif" font-size="18.5" font-weight="500" fill="#94a3b8">Clear circular Indian B2B debt with ₹0 bank cash. Verify every invoice with AI.</text>
+
+  <!-- Feature Pills -->
+  <g transform="translate(148, 156)" font-family="Inter,Segoe UI,system-ui,sans-serif" font-size="13" font-weight="600">
+    <rect x="0" y="0" width="195" height="32" rx="16" fill="#1e293b" stroke="#1e293b"/>
+    <text x="97" y="21" text-anchor="middle" fill="#34d399">Zero-Cash Debt Netting</text>
+
+    <rect x="208" y="0" width="190" height="32" rx="16" fill="#1e293b" stroke="#1e293b"/>
+    <text x="303" y="21" text-anchor="middle" fill="#34d399">GSTIN + AI Fraud Gate</text>
+
+    <rect x="411" y="0" width="198" height="32" rx="16" fill="#1e293b" stroke="#1e293b"/>
+    <text x="510" y="21" text-anchor="middle" fill="#34d399">B2B CIBIL &amp; NBFC Bridge</text>
+
+    <rect x="622" y="0" width="185" height="32" rx="16" fill="#1e293b" stroke="#1e293b"/>
+    <text x="714" y="21" text-anchor="middle" fill="#34d399">Live Copilot &amp; RAG</text>
+  </g>
+
+  <!-- Subtle Cycle Graphic on Right -->
+  <g transform="translate(950, 128)" opacity="0.9">
+    <circle cx="0" cy="0" r="56" fill="none" stroke="url(#accent)" stroke-width="3" stroke-dasharray="10 6"/>
+    <circle cx="0" cy="-56" r="10" fill="#10b981"/>
+    <circle cx="48" cy="28" r="10" fill="#3b82f6"/>
+    <circle cx="-48" cy="28" r="10" fill="#6366f1"/>
+    <text x="0" y="6" text-anchor="middle" font-family="Inter,Segoe UI,system-ui,sans-serif" font-size="16" font-weight="800" fill="#f8fafc">₹0 Cash</text>
+  </g>
+</svg>

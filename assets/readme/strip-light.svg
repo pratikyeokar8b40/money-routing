@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 68" width="1000" height="68">
+  <rect width="1000" height="68" rx="12" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
+  <circle cx="36" cy="34" r="7" fill="#10b981"/>
+  <text x="58" y="30" font-family="Inter,Segoe UI,system-ui,sans-serif" font-size="15.5" font-weight="700" fill="#1e1b4b">Live on Vercel — Click to Verify All 3 AI Keys, Database &amp; Math Engines in Real Time</text>
+  <text x="58" y="50" font-family="Inter,Segoe UI,system-ui,sans-serif" font-size="12.5" fill="#4338ca">https://money-routing.vercel.app/test   ·   Zero setup required   ·   Live HTTP 200 latency probes</text>
+  <rect x="820" y="16" width="160" height="36" rx="8" fill="#10b981"/>
+  <text x="900" y="39" text-anchor="middle" font-family="Inter,Segoe UI,system-ui,sans-serif" font-size="13.5" font-weight="700" fill="#ffffff">Open /test Live →</text>
+</svg>

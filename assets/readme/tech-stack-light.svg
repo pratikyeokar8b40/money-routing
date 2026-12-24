@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 340" width="1000" height="340">
+  <rect width="1000" height="340" rx="16" fill="#ffffff" stroke="#e2e8f0"/>
+  <g font-family="Inter,Segoe UI,system-ui,sans-serif">
+    <text x="24" y="36" font-size="17" font-weight="800" fill="#0f172a">Under the Hood — Tech Stack, Frameworks &amp; File Map</text>
+    
+        <rect x="20" y="58" width="960" height="44" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+        <rect x="20" y="58" width="6" height="44" rx="3" fill="#f59e0b"/>
+        <text x="42" y="85" font-size="13.5" font-weight="700" fill="#0f172a">Frontend UI</text>
+        <text x="218" y="85" font-size="12.2" font-weight="600" fill="#f59e0b">Zero-Build HTML5, CSS3, Vanilla JS, Canvas 2D Graph</text>
+        <text x="964" y="85" text-anchor="end" font-size="10.8" font-family="ui-monospace,Consolas,monospace" fill="#475569">index.html · js/app.js · js/graph.js · js/copilot.js</text>
+        
+        <rect x="20" y="112" width="960" height="44" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+        <rect x="20" y="112" width="6" height="44" rx="3" fill="#10b981"/>
+        <text x="42" y="139" font-size="13.5" font-weight="700" fill="#0f172a">Core Math &amp; Rules</text>
+        <text x="218" y="139" font-size="12.2" font-weight="600" fill="#10b981">DFS Cycle Netting, Net-Balance Proof, GSTIN Luhn mod-36</text>
+        <text x="964" y="139" text-anchor="end" font-size="10.8" font-family="ui-monospace,Consolas,monospace" fill="#475569">js/netting-engine.js · backend/netting_service.py</text>
+        
+        <rect x="20" y="166" width="960" height="44" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+        <rect x="20" y="166" width="6" height="44" rx="3" fill="#6366f1"/>
+        <text x="42" y="193" font-size="13.5" font-weight="700" fill="#0f172a">3-Tier AI Failover</text>
+        <text x="218" y="193" font-size="12.2" font-weight="600" fill="#6366f1">Google Gemini 3.5 Flash Lite → Groq Qwen 3.8 → OpenRouter</text>
+        <text x="964" y="193" text-anchor="end" font-size="10.8" font-family="ui-monospace,Consolas,monospace" fill="#475569">backend/ai_engine.py · api/ai.js</text>
+        
+        <rect x="20" y="220" width="960" height="44" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+        <rect x="20" y="220" width="6" height="44" rx="3" fill="#ec4899"/>
+        <text x="42" y="247" font-size="13.5" font-weight="700" fill="#0f172a">RAG &amp; Agent Kit</text>
+        <text x="218" y="247" font-size="12.2" font-weight="600" fill="#ec4899">LangChain, DuckDuckGo (ddgs), ChromaDB, HuggingFace, Ollama</text>
+        <text x="964" y="247" text-anchor="end" font-size="10.8" font-family="ui-monospace,Consolas,monospace" fill="#475569">llm.py · rag_service.py · shared_tools.py · agent.py</text>
+        
+        <rect x="20" y="274" width="960" height="44" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+        <rect x="20" y="274" width="6" height="44" rx="3" fill="#3b82f6"/>
+        <text x="42" y="301" font-size="13.5" font-weight="700" fill="#0f172a">Cloud / Local Runtime</text>
+        <text x="218" y="301" font-size="12.2" font-weight="600" fill="#3b82f6">Python 3.1x Stdlib + SQLite | Vercel Node + Supabase</text>
+        <text x="964" y="301" text-anchor="end" font-size="10.8" font-family="ui-monospace,Consolas,monospace" fill="#475569">run.py · backend/server.py · api/*.js · vercel.json</text>
+        
+  </g>
+</svg>
