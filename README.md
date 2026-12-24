@@ -4,7 +4,7 @@
 
 ### Indian B2B Multilateral Zero-Cash Clearinghouse, NBFC Bridge Lending, AI B2B Credit Bureau & Verification Copilot
 
-[![Version](https://img.shields.io/badge/version-v0.9.2-4f46e5?style=for-the-badge)](VERSION)
+[![Version](https://img.shields.io/badge/version-v0.9.3-4f46e5?style=for-the-badge)](VERSION)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-10b981?style=for-the-badge&logo=vercel&logoColor=white)](https://money-routing.vercel.app/)
 [![Live /test Diagnostics](https://img.shields.io/badge/Live%20API%20Tester-%2Ftest-6366f1?style=for-the-badge&logo=statuspage&logoColor=white)](https://money-routing.vercel.app/test)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20Stdlib-3776ab?style=for-the-badge&logo=python&logoColor=white)](run.py)
@@ -27,7 +27,7 @@ You can verify the live platform, database connection, and all 3 AI failover tie
 | :--- | :--- | :--- |
 | **Live Web App** | [https://money-routing.vercel.app/](https://money-routing.vercel.app/) | Full Money Routing platform: Multilateral Clearinghouse, NBFC Bridge Lending, AI Risk & Underwriter, Verification Tracker & Copilot. |
 | **Live API & System Tester (`/test`)** | [https://money-routing.vercel.app/test](https://money-routing.vercel.app/test) | Interactive diagnostics dashboard that runs **real live HTTP probes** against Gemini, Groq, OpenRouter, Setu, Supabase DB, and core math engines. |
-| **Live Health Check (JSON)** | [https://money-routing.vercel.app/api/health](https://money-routing.vercel.app/api/health) | Confirms deployed version (`v0.9.2`), Vercel runtime, Supabase connectivity, and active AI tier. |
+| **Live Health Check (JSON)** | [https://money-routing.vercel.app/api/health](https://money-routing.vercel.app/api/health) | Confirms deployed version (`v0.9.3`), Vercel runtime, Supabase connectivity, and active AI tier. |
 | **Live 3-Tier AI Key Probe (JSON)** | [https://money-routing.vercel.app/api/ai/test](https://money-routing.vercel.app/api/ai/test) | Pings all 3 AI providers live and returns HTTP status, latency (ms), verified model ID, and `workingAiCount` (`3/3`). |
 
 ### How `/test` Works
@@ -172,7 +172,7 @@ python run.py
 You will see:
 ```text
 ================================================================
-  Money Routing v0.9.2 — B2B Multilateral Clearinghouse (LIVE)
+  Money Routing v0.9.3 — B2B Multilateral Clearinghouse (LIVE)
 ================================================================
   Local URL   : http://localhost:8000
   Network URL : http://<your-lan-ip>:8000
@@ -241,7 +241,7 @@ python agent.py
 money-routing/
 ├── index.html                  # Main single-page DropX SaaS interface
 ├── run.py                      # One-click local launcher + --test runner
-├── VERSION                     # Semantic release version (0.9.2)
+├── VERSION                     # Semantic release version (0.9.3)
 ├── vercel.json                 # Vercel serverless rewrites
 ├── .env.example                # Safe environment variable reference template
 ├── css/

@@ -1499,7 +1499,6 @@
         const out = document.getElementById("client-ai-result");
         out.classList.remove("hidden");
         out.innerHTML = "<div class='panel-sub'>Auditing GSTIN checksum &amp; invoice details...</div>";
-        await sleepMs(2200);
         const res = await AIClient.verifyInvoice({
           invoiceNumber: document.getElementById("inv-number").value.trim(),
           taxNumber: document.getElementById("inv-tax").value.trim(),
@@ -1508,6 +1507,18 @@
           description: document.getElementById("inv-desc").value.trim(),
           existingInvoiceNumbers: state.invoices.map((i) => i.invoiceNumber)
         });
+        if (res && res.verdict) {
+          const invMatch = state.invoices.find((x) =>
+            String(x.invoiceNumber || "").toUpperCase() === String((res.extractedFields && res.extractedFields.invoiceNumber) || "").toUpperCase()
+          );
+          if (invMatch) {
+            invMatch.aiVerdict = res.verdict;
+            invMatch.aiConfidence = Number(res.confidence || 0);
+            invMatch.aiFlags = Array.isArray(res.flags) ? res.flags : [];
+            invMatch.verificationStatus = res.verdict === "HIGH_RISK" ? "HIGH_RISK" : (res.verdict === "VERIFIED" ? "VERIFIED" : "PENDING_VERIFICATION");
+            Store.save(state);
+          }
+        }
         out.innerHTML = renderVerifyResultHtml(res);
       });
     }
@@ -1559,7 +1570,6 @@
           fileBase64 = await AIClient.readFileAsBase64(fileInp.files[0]);
           mimeType = fileInp.files[0].type || "application/octet-stream";
         }
-        await sleepMs(2200);
         const res = await AIClient.verifyInvoice({
           invoiceNumber: document.getElementById("ai-inv-number").value.trim(),
           taxNumber: document.getElementById("ai-inv-gstin").value.trim(),
@@ -1569,6 +1579,18 @@
           fileBase64: fileBase64,
           mimeType: mimeType
         });
+        if (res && res.verdict) {
+          const invMatch = state.invoices.find((x) =>
+            String(x.invoiceNumber || "").toUpperCase() === String((res.extractedFields && res.extractedFields.invoiceNumber) || "").toUpperCase()
+          );
+          if (invMatch) {
+            invMatch.aiVerdict = res.verdict;
+            invMatch.aiConfidence = Number(res.confidence || 0);
+            invMatch.aiFlags = Array.isArray(res.flags) ? res.flags : [];
+            invMatch.verificationStatus = res.verdict === "HIGH_RISK" ? "HIGH_RISK" : (res.verdict === "VERIFIED" ? "VERIFIED" : "PENDING_VERIFICATION");
+            Store.save(state);
+          }
+        }
         out.innerHTML = renderVerifyResultHtml(res);
       });
     }
@@ -1599,12 +1621,12 @@
         let mimeType = null;
         if (fileInp && fileInp.files && fileInp.files[0]) {
           const f = fileInp.files[0];
-          if (f.type.startsWith("image/") || f.type === "application/pdf") {
+          const fn = String(f.name || "").toLowerCase();
+          if (f.type.startsWith("image/") || f.type === "application/pdf" || f.type.startsWith("text/") || fn.endsWith(".md") || fn.endsWith(".txt") || fn.endsWith(".csv")) {
             fileBase64 = await AIClient.readFileAsBase64(f);
-            mimeType = f.type;
+            mimeType = f.type || (fn.endsWith(".md") ? "text/markdown" : "text/plain");
           }
         }
-        await sleepMs(2200);
         const res = await AIClient.underwriteCompany({
           company: cMap[cid],
           balance: balances[cid],
@@ -1613,7 +1635,19 @@
           fileBase64: fileBase64,
           mimeType: mimeType
         });
-        const cls = res.decision === "APPROVE" ? "verdict-ok" : res.decision === "REJECT" ? "verdict-risk" : "verdict-warn";
+        if (cMap[cid] && res && res.decision) {
+          cMap[cid].aiUnderwriting = {
+            decision: res.decision,
+            aiCreditScore: Number(res.aiCreditScore || 0),
+            tier: res.tier || "A",
+            maxLoanLimitLakhs: Number(res.maxLoanLimitLakhs || 0),
+            recommendedAprPct: Number(res.recommendedAprPct || 12),
+            provider: res.provider || "",
+            updatedAt: new Date().toISOString()
+          };
+          Store.save(state);
+        }
+        const cls = res.decision === "APPROVE" ? "verdict-ok" : (res.decision === "REJECT" || res.decision === "DECLINE") ? "verdict-risk" : "verdict-warn";
         const r = res.ratios || {};
         out.innerHTML =
           "<div class='verdict-banner " + cls + "'><span>NBFC Decision: " + escapeHtml(res.decision) + " · Max Limit: ₹" + Number(res.maxLoanLimitLakhs || 0).toFixed(1) + " L @ " + (res.recommendedAprPct || 12) + "%</span><span>AI CIBIL: " + (res.aiCreditScore || 750) + " (" + escapeHtml(res.tier || "A") + ")</span></div>" +
@@ -1641,10 +1675,9 @@
         const cycles = Engine.findCycles(state.invoices, 6);
         const chains = Engine.findOpenChains(state.invoices, 2, 4);
         const econ = Engine.computePlatformEconomics(state.invoices, state.settlements, state.bridgeLoans);
-        await sleepMs(2200);
         const res = await AIClient.optimizeProfits({ cycles: cycles, chains: chains, economics: econ, creditScores: scores, balances: balances });
         const tiersHtml = (res.dynamicPricingTiers || []).map((t) =>
-          "<div class='ai-tier-row'><span><strong>" + escapeHtml(t.tier) + "</strong> — " + escapeHtml(t.rationale) + "</span><span class='badge badge-settled'>" + escapeHtml(t.premiumPct) + "</span></div>"
+          "<div class='ai-tier-row'><span><strong>" + escapeHtml(t.tier) + "</strong> — " + escapeHtml(t.rationale) + "</span><span class='badge badge-settled'>" + escapeHtml(typeof t.premiumPct === "number" ? (t.premiumPct + "%") : String(t.premiumPct || "")) + "</span></div>"
         ).join("");
         out.innerHTML =
           "<div class='verdict-banner verdict-ok'><span>" + escapeHtml(res.headline || "AI Strategy Ready") + "</span><span>Est. Uplift: +₹" + Number(res.estimatedProfitUpliftLakhs || 0).toFixed(2) + " L</span></div>" +
@@ -1898,12 +1931,17 @@
         if (!companyName) { showToast("Enter a Company Name first."); return; }
 
         let fileBase64 = null;
+        let fileName = null;
+        let mimeType = null;
         if (fileEl && fileEl.files && fileEl.files[0]) {
+          const fObj = fileEl.files[0];
+          fileName = fObj.name || "dossier.txt";
+          mimeType = fObj.type || (fileName.toLowerCase().endsWith(".md") ? "text/markdown" : "application/pdf");
           fileBase64 = await new Promise((resolve) => {
             const r = new FileReader();
             r.onload = () => resolve(String(r.result || "").split(",")[1] || null);
             r.onerror = () => resolve(null);
-            r.readAsDataURL(fileEl.files[0]);
+            r.readAsDataURL(fObj);
           });
         }
 
@@ -1916,7 +1954,7 @@
             const resp = await fetch("/api/ai/company-intel", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ companyName, gstin, mode, fileBase64 })
+              body: JSON.stringify({ companyName, gstin, mode, fileBase64, fileName, mimeType })
             });
             if (resp.ok) res = await resp.json();
           } catch (_) {}

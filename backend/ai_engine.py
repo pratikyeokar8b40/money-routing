@@ -632,22 +632,36 @@ def test_api_keys_live() -> dict[str, Any]:
                 reply = "200 OK"
         results.append({"id": "openrouter", "name": "Tier 3: OpenRouter", "envVar": "OPENROUTER_API_KEY", "configured": True, "working": ok, "statusCode": code, "latencyMs": ms, "model": OPENROUTER_MODEL, "reply": reply, "error": err})
 
-    # 4. Setu GST/AA
+    # 4. Setu GST/AA (Honest live HTTP check if SETU_AUTH_URL is configured; never fake HTTP 200)
     setu_id = _get_key("SETU_CLIENT_ID")
     setu_sec = _get_key("SETU_CLIENT_SECRET")
-    setu_ok = bool(setu_id and setu_sec)
-    results.append({
-        "id": "setu",
-        "name": "Setu Verification API (GST / AA)",
-        "envVar": "SETU_CLIENT_ID + SETU_CLIENT_SECRET",
-        "configured": setu_ok,
-        "working": setu_ok,
-        "statusCode": 200 if setu_ok else 0,
-        "latencyMs": 1 if setu_ok else 0,
-        "model": "Setu Sandbox/Prod",
-        "reply": "Credentials loaded from env" if setu_ok else "",
-        "error": None if setu_ok else "Credentials not set (using offline GSTIN Luhn mod-36)",
-    })
+    setu_auth_url = _get_key("SETU_AUTH_URL")
+    setu_cfg = bool(setu_id and setu_sec)
+    if not setu_cfg:
+        results.append({
+            "id": "setu", "name": "Setu Verification API (GST / AA)", "envVar": "SETU_CLIENT_ID + SETU_CLIENT_SECRET",
+            "configured": False, "working": False, "statusCode": 0, "latencyMs": 0, "model": "Setu Sandbox/Prod",
+            "reply": "", "error": "Credentials not set (using offline GSTIN Luhn mod-36)",
+        })
+    elif setu_auth_url:
+        s_ok, s_code, s_ms, _, s_err = _probe_http(
+            setu_auth_url,
+            {"clientID": setu_id, "secret": setu_sec, "grant_type": "client_credentials"},
+            {"Content-Type": "application/json", "User-Agent": DEFAULT_USER_AGENT},
+            timeout=6,
+        )
+        results.append({
+            "id": "setu", "name": "Setu Verification API (GST / AA)", "envVar": "SETU_CLIENT_ID + SETU_CLIENT_SECRET",
+            "configured": True, "working": s_ok, "statusCode": s_code, "latencyMs": s_ms, "model": "Setu Live Auth",
+            "reply": "Live Setu OAuth token verified" if s_ok else "", "error": s_err,
+        })
+    else:
+        results.append({
+            "id": "setu", "name": "Setu Verification API (GST / AA)", "envVar": "SETU_CLIENT_ID + SETU_CLIENT_SECRET",
+            "configured": True, "working": False, "statusCode": 0, "latencyMs": 0, "model": "Setu Sandbox/Prod",
+            "reply": "Credentials present (set SETU_AUTH_URL to enable live GSTN HTTP probe)",
+            "error": "No SETU_AUTH_URL configured — using offline GSTIN Luhn mod-36 verification",
+        })
 
     working_ai = sum(1 for r in results[:3] if r["working"])
     configured_ai = sum(1 for r in results[:3] if r["configured"])
@@ -659,3 +673,36 @@ def test_api_keys_live() -> dict[str, Any]:
         "totalAiTiers": 3,
         "providers": results,
     }
+
+
+def _fmt_ratio(val: Any, suffix: str = "x") -> str:
+    if val is None:
+        return "—"
+    s = str(val).strip()
+    if not s:
+        return "—"
+    if suffix and not s.lower().endswith(suffix.lower()):
+        try:
+            float(s)
+            return f"{s}{suffix}"
+        except ValueError:
+            pass
+    return s
+
+
+def chat_with_copilot_ai(payload: dict[str, Any]) -> dict[str, Any]:
+    """Live LLM Copilot endpoint backed by 3-Tier AI Failover Router (Gemini -> Groq -> OpenRouter)."""
+    question = str(payload.get("question") or payload.get("message") or "").strip()
+    if not question:
+        return {"reply": "Please ask a question about your invoices, GSTIN verification, B2B CIBIL, or clearing cycles.", "provider": "Local Deterministic Engine"}
+    ctx = payload.get("context") or {}
+    system_prompt = (
+        "You are Money Routing Copilot, an expert Indian B2B FinTech clearinghouse, GST compliance, and NBFC bridge advisor. "
+        "Answer the user's question concisely (2-4 sentences or tight bullets) grounded strictly in the provided live client ledger context. "
+        "Return ONLY valid JSON with key: reply (string, plain clean text or short HTML bold tags only)."
+    )
+    user_prompt = f"Active Client Context: {json.dumps(ctx, ensure_ascii=False)[:4500]}\n\nUser Question: {question}"
+    parsed, provider, ai_errors = call_ai_router(user_prompt, system_prompt)
+    if parsed and parsed.get("reply"):
+        return {"reply": str(parsed["reply"]), "provider": provider, "aiErrors": ai_errors}
+    return {"reply": "", "provider": provider, "aiErrors": ai_errors, "fallbackToLocal": True}

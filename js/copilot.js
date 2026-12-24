@@ -332,16 +332,41 @@
         "<span class='cl-typing-wrap'><span class='cl-typing'>Analyzing " + escapeHtml(company.shortName) + "'s live ledger</span><span class='cl-typing-dots'><span>.</span><span>.</span><span>.</span></span></span>"
       );
 
-      // Realistic 1.4s - 2.1s thinking delay so replies feel natural and not hard-coded instant
-      const delayMs = 1400 + Math.floor(Math.random() * 700);
-      setTimeout(function () {
-        typing.innerHTML = answerQuery(clean);
+      // Try live LLM Copilot (/api/ai/chat) first; fall back cleanly to local deterministic ledger engine if offline
+      (async function () {
+        let htmlReply = null;
+        if (window.location.protocol !== "file:") {
+          try {
+            const liveCtx = getLiveContext();
+            const activeComp = getActiveCompany(liveCtx);
+            const resp = await fetch("/api/ai/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                question: clean,
+                context: {
+                  activeCompany: { id: activeComp.id, name: activeComp.name, gstin: activeComp.gstin, aiUnderwriting: activeComp.aiUnderwriting || null, aiCompanyIntel: activeComp.aiCompanyIntel || null },
+                  totalInvoices: (liveCtx.state && liveCtx.state.invoices) ? liveCtx.state.invoices.length : 0,
+                  pendingApprovals: (liveCtx.state && liveCtx.state.invoices) ? liveCtx.state.invoices.filter((i) => i.status === "PENDING_APPROVAL").length : 0
+                }
+              })
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data && data.reply && !data.fallbackToLocal) {
+                htmlReply = escapeHtml(data.reply).replace(/\n/g, "<br/>") +
+                  "<div style='margin-top:6px;font-size:0.72rem;opacity:0.72;'>⚡ " + escapeHtml(data.provider || "Live AI") + "</div>";
+              }
+            }
+          } catch (_) {}
+        }
+        typing.innerHTML = htmlReply || answerQuery(clean);
         msgEl.scrollTop = msgEl.scrollHeight;
         setBusy(false);
         if (!winEl.classList.contains("hidden") && inputEl) {
           inputEl.focus();
         }
-      }, delayMs);
+      })();
     }
 
     // Initial greeting tailored to the active logged-in client

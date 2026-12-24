@@ -1,11 +1,11 @@
 # Money Routing — Technical Handover Document
 
-**Current Version:** `0.9.2`  
+**Current Version:** `0.9.3`  
 **Last Updated:** `2026-12-24`  
 
 ---
 
-## 1. 3-Tier AI Engine & Indian GSTIN Verification Architecture (v0.9.2)
+## 1. 3-Tier AI Engine & Indian GSTIN Verification Architecture (v0.9.3)
 
 ### 1.1 Backend Modules (`backend/ai_engine.py`, `backend/server.py`, `api/ai.js`)
 - **Zero-dependency Python stdlib (`urllib.request`) + Vercel Node.js (`fetch`)** with automatic 3-tier failover:
@@ -31,7 +31,7 @@
 
 ## 2. Changelog
 
-- **`v0.9.2` (2026-12-24):**
+- **`v0.9.3` (2026-12-24):**
   - Added `backend/ai_engine.py`, `api/ai.js`, and `js/ai-client.js` with 3-tier AI failover (`Gemini → Groq → OpenRouter`) + official Indian GSTIN Luhn mod-36 checksum validator.
   - Added **`AI Risk & Underwriter`** view (Invoice & GSTIN Fraud Verifier, AI NBFC Credit Underwriter, AI Profit & Liquidity Optimizer), inline Client Portal AI verification, Register GSTIN check, and AI Keys modal.
   - Added `sample-imports/sample-balance-sheet-ultratech.txt` and expanded unit tests for GSTIN checksum, invoice audit, underwriting, and profit optimization.
@@ -42,25 +42,25 @@
 - **`v0.2.0` (2026-12-24):** Multi-party consent workflow, CSV upload, Set-Off Certificates.
 - **`v0.1.0` (2026-12-24):** Initial MVP.
 
-### v0.9.2 (2026-12-24)
+### v0.9.3 (2026-12-24)
 - Hotfix: Relative `SQLITE_PATH` values from `.env.local` (e.g. `data/clearloop.db`) now resolve safely against `ROOT_DIR` in `backend/db.py` and `run.py` on Windows/Python 3.14 without `ValueError: not in the subpath`.
 
-### v0.9.2 (2026-12-24)
+### v0.9.3 (2026-12-24)
 - Fixed Vercel Serverless AI & Supabase routing: added `/api/ai/:action` and `/api/state` rewrites in `vercel.json`, upgraded `api/ai.js` to return `activeTier` + `envFilesFound` and route `status`/`verify-invoice`/`underwrite`/`optimize`/`validate-gstin`, added `api/state.js` for Vercel Supabase persistence, and updated `api/health.js`.
 
-### v0.9.2 (2026-12-24)
+### v0.9.3 (2026-12-24)
 - Integrated **4-Agent Autonomous Clearing Pipeline** (`js/agent-orchestrator.js`): prominent emerald **⚡ Run 30th-of-Month Autonomous Clearing** trigger button with pulsing state, sequential 550ms async orchestration (Verification Agent → DFS Liquidity & Netting Agent → B2B CIBIL & NBFC Underwriting Agent → Collections & Subrogation Agent), glowing emerald (`CLEARED_BY_NETTING`) & blue (`INSURED_PAID`) graph overlays, sleek dark-mode **Live Agent Orchestration Feed** terminal, and **Subrogation Contract Legal Receipt Modal** with HTML download.
 
-### v0.9.2 (2026-12-24)
+### v0.9.3 (2026-12-24)
 - UI/UX Polish & Client Portal Overflow Fixes: fixed File Bill form overflow (`overflow: hidden`, `min-width: 0`, `box-sizing: border-box`, stacked Entry Type/Counterparty), added `white-space: nowrap` on Client Portal Original/Remaining/Due Date/Status table cells inside `overflow-x: auto`, polished topbar status badges (`AI Engine: Active` pulsing emerald + `Ledger: Synced`), renamed Admin tab to dynamic `Zero-Cash Loops ({count})`, added sticky-header top clearance for 1080p projectors, and updated page `<title>`.
 
-### v0.9.2 (2026-12-24)
+### v0.9.3 (2026-12-24)
 - Added **Pending Approval Gate** (`PENDING_APPROVAL`): invoices and CSV/JSON batches uploaded from Client Portal enter the Admin **Pending Document & Invoice Approvals** queue and remain excluded from the Payment Dependency Graph until approved by **Admin** or **AI Agent** (including Agent 1 of the 4-Agent Autonomous Pipeline).
 - Added **↩ Undo** button in the topbar with a 20-step deep-clone history stack covering invoice filings, approvals/rejections, settlements, NBFC bridges, imports, and autonomous clearing runs.
 - Hardened edge cases: duplicate invoice detection, empty/invalid amount guards, and verified zero overflow in headless Chromium.
 
-### v0.9.2 (2026-12-24)
+### v0.9.3 (2026-12-24)
 - Added sleek glassmorphic **2–3 second processing loader** (`#cl-loader-overlay` with animated dual-ring spinner + contextual status messages) across invoice submissions, CSV/JSON uploads, AI/Admin approvals, cycle settlements, Auto-Clear Loops, Payday Clearing, AI Studio audits/underwriting/optimization, and Undo rollbacks; paced 4-Agent Autonomous Clearing at 950ms/step for stage demos.
 
-### v0.9.2 (2026-12-24)
+### v0.9.3 (2026-12-24)
 - Added self-contained floating **Money Routing Copilot** mini chatbot (`js/copilot.js`, 360×460px): bottom-right purple/indigo circular button with tooltip, 4 one-click demo quick-reply chips, and 100% client-side live state-aware query engine (remaining payments, earliest/latest due dates, live B2B CIBIL & NBFC eligibility, zero-cash netting, GSTIN/AI verification, and 30th payout/subrogation).

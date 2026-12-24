@@ -41,15 +41,21 @@
     let confidence = typeof invoice.confidence === "number" ? invoice.confidence : 94;
     let reason = "Challan matched";
 
-    if (invoice.taxNumber && AIClient && typeof AIClient.validateGstinLocal === "function") {
+    if (invoice.aiVerdict === "HIGH_RISK") {
+      confidence = Math.min(confidence, 25);
+      reason = "Blocked by AI Auditor (HIGH_RISK): " + ((invoice.aiFlags && invoice.aiFlags[0]) || "Fraud / compliance anomaly detected");
+    } else if (invoice.taxNumber && AIClient && typeof AIClient.validateGstinLocal === "function") {
       const check = AIClient.validateGstinLocal(invoice.taxNumber);
       if (!check.validFormat) {
-        confidence = 62;
+        confidence = 35;
         reason = "Invalid GSTIN format / missing e-Way bill";
+      } else if (!check.validChecksum) {
+        confidence = 28;
+        reason = "Invalid GSTIN Luhn mod-36 checksum (" + (check.message || "checksum mismatch") + ")";
       }
     }
     if (invoice.missingDocs) {
-      confidence = 68;
+      confidence = Math.min(confidence, 68);
       reason = "Delivery challan signature missing";
     }
 
@@ -170,14 +176,19 @@
       const debtor = cMap[inv.fromId] || { id: inv.fromId, name: inv.fromId, shortName: inv.fromId, gstin: "" };
       const creditor = cMap[inv.toId] || { id: inv.toId, name: inv.toId, shortName: inv.toId, gstin: "" };
       const scoreObj = scores[inv.fromId] || { score: 740, tier: "A" };
-      const cibilScore = Number(scoreObj.score || 740);
+      const aiUw = debtor.aiUnderwriting || null;
+      const aiIntel = debtor.aiCompanyIntel || null;
+      const baseCibil = Number(scoreObj.score || 740);
+      const aiScore = (aiUw && Number(aiUw.aiCreditScore)) || (aiIntel && Number(aiIntel.b2bCibilScore)) || null;
+      const cibilScore = aiScore ? Math.round((baseCibil + aiScore) / 2) : baseCibil;
+      const aiBlocked = (aiUw && (aiUw.decision === "DECLINE" || aiUw.decision === "REJECT")) || (aiIntel && aiIntel.nbfcEligible === false);
       const amt = round2(inv.remainingAmount);
 
       ctx.setHighlight({ nodes: [inv.fromId, inv.toId], mode: "chain" });
       ctx.onUpdate();
       await sleep(ctx.stepDelay || 550);
 
-      if (cibilScore >= 750) {
+      if (cibilScore >= 750 && !aiBlocked) {
         const insPrem = round2(amt * 0.015); // 1.5% insurance premium
         const nbfcComm = round2(amt * 0.008); // 0.8% NBFC commission
         totalBridgedLakhs = round2(totalBridgedLakhs + amt);

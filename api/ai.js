@@ -223,18 +223,18 @@ async function testApiKeysLive() {
     providers.push({ id: "openrouter", name: "Tier 3: OpenRouter", envVar: "OPENROUTER_API_KEY", configured: true, working: p.ok, statusCode: p.statusCode, latencyMs: p.latencyMs, model: OPENROUTER_MODEL, reply, error: p.error });
   }
 
-  const setuOk = Boolean(envTrim("SETU_CLIENT_ID") && envTrim("SETU_CLIENT_SECRET"));
+  const setuCfg = Boolean(envTrim("SETU_CLIENT_ID") && envTrim("SETU_CLIENT_SECRET"));
   providers.push({
     id: "setu",
     name: "Setu Verification API (GST / AA)",
     envVar: "SETU_CLIENT_ID + SETU_CLIENT_SECRET",
-    configured: setuOk,
-    working: setuOk,
-    statusCode: setuOk ? 200 : 0,
-    latencyMs: setuOk ? 1 : 0,
+    configured: setuCfg,
+    working: false,
+    statusCode: 0,
+    latencyMs: 0,
     model: "Setu Sandbox/Prod",
-    reply: setuOk ? "Credentials loaded from Vercel Env" : "",
-    error: setuOk ? null : "Credentials not set (using offline GSTIN Luhn mod-36)"
+    reply: setuCfg ? "Credentials present in Vercel Env (set SETU_AUTH_URL for live GSTN probe)" : "",
+    error: setuCfg ? "No live SETU_AUTH_URL configured — using offline GSTIN Luhn mod-36" : "Credentials not set (using offline GSTIN Luhn mod-36)"
   });
 
   const workingAi = providers.slice(0, 3).filter((x) => x.working).length;
@@ -339,6 +339,16 @@ module.exports = async (req, res) => {
 
   if (action === "keys") {
     return res.status(200).json({ ok: false, message: "On Vercel, API keys are managed in Project Settings -> Environment Variables (not runtime memory).", ...getAiStatus() });
+  }
+
+  if (action === "chat") {
+    const q = String(body.question || body.message || "").trim();
+    if (!q) return res.status(200).json({ reply: "Ask me anything about your invoices, GSTIN compliance, or B2B CIBIL.", provider: "Local Deterministic Engine" });
+    const cSys = "You are Money Routing Copilot, an Indian B2B FinTech clearinghouse and credit advisor. Reply concisely (2-4 sentences) grounded in the provided client context. Return ONLY valid JSON with key: reply (string).";
+    const cUsr = `Client Context: ${JSON.stringify(body.context || {}).slice(0, 4000)}\n\nQuestion: ${q}`;
+    const cOut = await callTiers(cSys, cUsr, null, null, null);
+    if (cOut.data && cOut.data.reply) return res.status(200).json({ reply: String(cOut.data.reply), provider: cOut.provider });
+    return res.status(200).json({ reply: "", provider: cOut.provider, fallbackToLocal: true });
   }
 
   if (action === "company-intel") {

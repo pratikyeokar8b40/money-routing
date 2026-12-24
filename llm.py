@@ -75,25 +75,29 @@ def get_llm(mode: str | None = None, temperature: float = 0.2) -> tuple[Any, str
     """
     active_mode = (mode or DEFAULT_LLM_MODE or "auto").lower()
 
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip() or GEMINI_API_KEY
+    groq_key = os.getenv("GROQ_API_KEY", "").strip() or GROQ_API_KEY
+    or_key = os.getenv("OPENROUTER_API_KEY", "").strip() or OPENROUTER_API_KEY
+
     if active_mode in ("auto", "api"):
-        if GEMINI_API_KEY:
+        if gemini_key:
             try:
                 from langchain_google_genai import ChatGoogleGenerativeAI
-                return ChatGoogleGenerativeAI(model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"), google_api_key=GEMINI_API_KEY, temperature=temperature), "API: Google Gemini (gemini-3.5-flash-lite)"
+                return ChatGoogleGenerativeAI(model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"), google_api_key=gemini_key, temperature=temperature), "API: Google Gemini (gemini-3.5-flash-lite)"
             except Exception:
                 pass
-        if GROQ_API_KEY:
+        if groq_key:
             try:
                 from langchain_groq import ChatGroq
-                return ChatGroq(model=os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b"), api_key=GROQ_API_KEY, temperature=temperature), "API: Groq LPU (qwen/qwen3.8-27b)"
+                return ChatGroq(model=os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b"), api_key=groq_key, temperature=temperature), "API: Groq LPU (qwen/qwen3.8-27b)"
             except Exception:
                 pass
-        if OPENROUTER_API_KEY:
+        if or_key:
             try:
                 from langchain_openai import ChatOpenAI
                 return ChatOpenAI(
                     model=os.getenv("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free"),
-                    api_key=OPENROUTER_API_KEY,
+                    api_key=or_key,
                     base_url="https://openrouter.ai/api/v1",
                     temperature=temperature,
                 ), "API: OpenRouter"
@@ -118,11 +122,12 @@ def get_embeddings(mode: str | None = None) -> tuple[Any, str, str]:
     """
     active_mode = (mode or DEFAULT_EMBEDDING_MODE or "auto").lower()
 
-    if active_mode in ("auto", "api") and GEMINI_API_KEY:
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip() or GEMINI_API_KEY
+    if active_mode in ("auto", "api") and gemini_key:
         try:
             from langchain_google_genai import GoogleGenerativeAIEmbeddings
             return (
-                GoogleGenerativeAIEmbeddings(model="models/text-embedding-004", google_api_key=GEMINI_API_KEY),
+                GoogleGenerativeAIEmbeddings(model="models/text-embedding-004", google_api_key=gemini_key),
                 "API: Gemini Embeddings (text-embedding-004)",
                 "gemini_768",
             )
