@@ -4,17 +4,48 @@
 
 ### Indian B2B Multilateral Zero-Cash Clearinghouse, NBFC Bridge Lending, AI B2B Credit Bureau & Verification Copilot
 
-[![Version](https://img.shields.io/badge/version-v0.9.0-4f46e5?style=for-the-badge)](VERSION)
+[![Version](https://img.shields.io/badge/version-v0.9.2-4f46e5?style=for-the-badge)](VERSION)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-10b981?style=for-the-badge&logo=vercel&logoColor=white)](https://money-routing.vercel.app/)
+[![Live /test Diagnostics](https://img.shields.io/badge/Live%20API%20Tester-%2Ftest-6366f1?style=for-the-badge&logo=statuspage&logoColor=white)](https://money-routing.vercel.app/test)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20Stdlib-3776ab?style=for-the-badge&logo=python&logoColor=white)](run.py)
 [![Frontend](https://img.shields.io/badge/Frontend-Zero--Build%20HTML5%20Canvas-f59e0b?style=for-the-badge)](index.html)
 [![Tests](https://img.shields.io/badge/Unit%20Tests-9%2F9%20Passing-059669?style=for-the-badge)](tests/test_netting.py)
 
 *Extinguish circular Indian B2B debt with **₹0 bank cash**, unlock working capital before payroll & GST deadlines, and verify every invoice with Indian GSTIN Luhn mod-36 math + 3-tier AI failover.*
 
-[Live Demo](https://money-routing.vercel.app/) · [How It Works](#-how-it-works) · [Architecture](#-system-architecture) · [Core Concepts](#-core-concepts--math) · [Quick Start](#-step-by-step-setup--how-to-run) · [AI Agent Kit](#-ai-agent-kit-langchain--chroma-rag)
+[Live App](https://money-routing.vercel.app/) · [Live `/test` Diagnostics](https://money-routing.vercel.app/test) · [Test Data Suite](test_data/README.md) · [How It Works](#-how-it-works) · [Architecture](#-system-architecture) · [Core Concepts](#-core-concepts--math) · [Quick Start](#-step-by-step-setup--how-to-run) · [AI Agent Kit](#-ai-agent-kit-langchain--chroma-rag)
 
 </div>
+
+---
+
+## Live Deployment & Instant Verification (`/test`)
+
+You can verify the live platform, database connection, and all 3 AI failover tiers in your browser right now—no setup required:
+
+| Live Endpoint | URL | What It Verifies |
+| :--- | :--- | :--- |
+| **Live Web App** | [https://money-routing.vercel.app/](https://money-routing.vercel.app/) | Full Money Routing platform: Multilateral Clearinghouse, NBFC Bridge Lending, AI Risk & Underwriter, Verification Tracker & Copilot. |
+| **Live API & System Tester (`/test`)** | [https://money-routing.vercel.app/test](https://money-routing.vercel.app/test) | Interactive diagnostics dashboard that runs **real live HTTP probes** against Gemini, Groq, OpenRouter, Setu, Supabase DB, and core math engines. |
+| **Live Health Check (JSON)** | [https://money-routing.vercel.app/api/health](https://money-routing.vercel.app/api/health) | Confirms deployed version (`v0.9.2`), Vercel runtime, Supabase connectivity, and active AI tier. |
+| **Live 3-Tier AI Key Probe (JSON)** | [https://money-routing.vercel.app/api/ai/test](https://money-routing.vercel.app/api/ai/test) | Pings all 3 AI providers live and returns HTTP status, latency (ms), verified model ID, and `workingAiCount` (`3/3`). |
+
+### How `/test` Works
+1. Opening [`/test`](https://money-routing.vercel.app/test) automatically triggers `POST /api/ai/test` and `GET /api/health` on the backend (Vercel Serverless in production or `backend/server.py` locally).
+2. Each AI tier receives a live probe request (`"Reply with exactly: OK"`) with strict timeouts:
+   - **Tier 1 — Google Gemini:** `gemini-3.5-flash-lite` (Text + Multimodal Vision)
+   - **Tier 2 — Groq LPU:** `qwen/qwen3.8-27b` (Ultra-fast text failover)
+   - **Tier 3 — OpenRouter:** `nvidia/nemotron-3.5-super-vl:free` (Safety-net backup)
+3. The dashboard displays exact HTTP status codes (`200 OK`), round-trip latency in milliseconds, Setu GST/AA credential status, database persistence health, and in-browser deterministic math checks (GSTIN Luhn mod-36 + DFS cycle netting).
+
+### Ready-to-Use Test Data Suite (`test_data/`)
+Want to test every feature with realistic multi-page Indian B2B corporate files? See [`test_data/README.md`](test_data/README.md) for 7 bundled test files:
+- **`01_company_dossier_bharat_precision_clean.md`** — Clean FY23–26 corporate dossier (valid GSTIN `27AABCB4821K1ZQ`) → tests **Approve / Tier A+** underwriting.
+- **`02_company_dossier_deccan_infra_high_risk.md`** — Distressed company with NACH bounces, NCLT notice & invalid GSTIN (`27AAACD9988M1Z9`) → tests **Decline / High Risk** detection.
+- **`03_financial_statement_sahyadri_auto.pdf`** — Real **2-page formatted PDF** financial statement (`27AADCS7412N1Z0`) → tests multimodal PDF upload & `pypdf` + Chroma RAG ingestion.
+- **`04_bulk_invoices_multi_cycle.csv`** — 20-row ERP invoice batch (18 valid multi-counterparty invoices + 2 intentional error rows) → tests Bulk CSV Import & multilateral netting.
+- **`05_invoice_clean_tata_steel.md`** & **`06_invoice_fraud_anomaly_shell.md`** — Clean GST invoice vs. fraud invoice (invalid GSTIN `27ZZZZZ9999Z9Z9`, rigged GST math, missing e-Way Bill) → tests **AI Invoice Verifier**.
+- **`07_trade_credit_subrogation_claim_case.md`** — Full 90-day default & `SUB-9042` 80% protection pool payout walkthrough.
 
 ---
 
@@ -141,7 +172,7 @@ python run.py
 You will see:
 ```text
 ================================================================
-  Money Routing v0.9.0 — B2B Multilateral Clearinghouse (LIVE)
+  Money Routing v0.9.2 — B2B Multilateral Clearinghouse (LIVE)
 ================================================================
   Local URL   : http://localhost:8000
   Network URL : http://<your-lan-ip>:8000
@@ -210,7 +241,7 @@ python agent.py
 money-routing/
 ├── index.html                  # Main single-page DropX SaaS interface
 ├── run.py                      # One-click local launcher + --test runner
-├── VERSION                     # Semantic release version (0.9.0)
+├── VERSION                     # Semantic release version (0.9.2)
 ├── vercel.json                 # Vercel serverless rewrites
 ├── .env.example                # Safe environment variable reference template
 ├── css/
