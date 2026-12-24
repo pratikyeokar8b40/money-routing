@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import io
 import re
+import zlib
 from typing import Any
 
 GSTIN_CANDIDATE_RE = re.compile(r"\b[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]\b")
@@ -119,9 +120,33 @@ def extract_document_text(
                 return text[:max_chars], False
         except Exception:
             pass
-        # Lightweight fallback: extract readable ASCII strings from uncompressed PDF streams if pypdf unavailable
-        txt_fallback = re.sub(r"[^\x20-\x7E\n]+", " ", raw.decode("latin-1", errors="ignore"))
-        return txt_fallback[:max_chars], False
+        # Zero-dependency stdlib PDF stream decoder (ASCII85Decode + FlateDecode + Tj/TJ)
+        chunks = []
+        for sm in re.finditer(rb"stream\r?\n(.*?)endstream", raw, re.DOTALL):
+            hdr = raw[max(0, sm.start() - 260):sm.start()]
+            if b"/Subtype /Image" in hdr or b"/Subtype/Image" in hdr:
+                continue
+            sdata = sm.group(1)
+            try:
+                if b"/ASCII85Decode" in hdr or b"~>" in sdata[-8:]:
+                    sdata = base64.a85decode(sdata, adobe=True)
+                if b"/FlateDecode" in hdr or (len(sdata) > 2 and sdata[0] == 0x78):
+                    try:
+                        sdata = zlib.decompress(sdata)
+                    except Exception:
+                        sdata = zlib.decompress(sdata, -15)
+            except Exception:
+                continue
+            dec = sdata.decode("latin-1", errors="ignore")
+            if "Tj" in dec or "TJ" in dec:
+                for tm in re.finditer(r"\(((?:\\.|[^()\\])*)\)", dec):
+                    val = tm.group(1).replace("\\(", "(").replace("\\)", ")").replace("\\\\", "\\")
+                    if val.strip():
+                        chunks.append(val)
+        txt_fallback = re.sub(r"\s+", " ", " ".join(chunks)).strip()
+        if txt_fallback:
+            return txt_fallback[:max_chars], False
+        return "", True
 
     try:
         text = raw.decode("utf-8", errors="ignore").strip()

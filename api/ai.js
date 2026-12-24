@@ -1,11 +1,13 @@
 /**
- * Money Routing v1.0.0 — Vercel Serverless Judge-Proof AI Router
+ * Money Routing v1.0.2 — Vercel Serverless Judge-Proof AI Router
  * 100% parity with Local Python backend:
  *  - Deterministic Document Relevance, Entity-Mismatch & Completeness Gate
  *  - Indian GSTIN Regex + Luhn mod-36 Checksum + PAN & EntityType Decode
  *  - 3-Tier Live AI Failover (Gemini 3.5 Flash Lite -> Groq Qwen 3.8 -> OpenRouter)
  *  - Live /api/ai/test diagnostics & /api/ai/chat Copilot endpoint
  */
+
+const zlib = require("zlib");
 
 const GSTIN_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const GST_STATES = {
@@ -113,25 +115,135 @@ function fetchWithTimeout(url, options, timeoutMs = 7500) {
   return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
 }
 
+function decodeAscii85(inputBuf) {
+  const s = inputBuf.toString("latin1");
+  const out = [];
+  let group = [];
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === "~" && s[i + 1] === ">") break;
+    if (/\s/.test(ch)) continue;
+    if (ch === "z" && group.length === 0) {
+      out.push(0, 0, 0, 0);
+      continue;
+    }
+    const code = ch.charCodeAt(0) - 33;
+    if (code < 0 || code > 84) continue;
+    group.push(code);
+    if (group.length === 5) {
+      let val = 0;
+      for (let k = 0; k < 5; k++) val = val * 85 + group[k];
+      out.push((val >>> 24) & 255, (val >>> 16) & 255, (val >>> 8) & 255, val & 255);
+      group = [];
+    }
+  }
+  if (group.length > 1) {
+    const pad = 5 - group.length;
+    for (let k = 0; k < pad; k++) group.push(84);
+    let val = 0;
+    for (let k = 0; k < 5; k++) val = val * 85 + group[k];
+    const bytes = [(val >>> 24) & 255, (val >>> 16) & 255, (val >>> 8) & 255, val & 255];
+    for (let k = 0; k < 4 - pad; k++) out.push(bytes[k]);
+  }
+  return Buffer.from(out);
+}
+
+function unescapePdfString(str) {
+  return str.replace(/\\([0-7]{1,3}|[nrtbf()\\])/g, (_, esc) => {
+    if (esc === "n") return "\n";
+    if (esc === "r") return "\r";
+    if (esc === "t") return "\t";
+    if (esc === "b") return "\b";
+    if (esc === "f") return "\f";
+    if (esc === "(" || esc === ")" || esc === "\\") return esc;
+    return String.fromCharCode(parseInt(esc, 8) & 255);
+  });
+}
+
+function extractTextFromPdfStream(content) {
+  const parts = [];
+  // Match TJ arrays, Tj/'/" single strings, or line-break operators (Td, TD, T*, Tm)
+  const tokenRe = /\[((?:[^\[\]]|\((?:\\.|[^()\\])*\))*)\]\s*TJ|\(((?:\\.|[^()\\])*)\)\s*(?:Tj|'|\")|<([0-9A-Fa-f\s]+)>\s*Tj|\b(?:T\*|Td|TD)\b/g;
+  let m;
+  while ((m = tokenRe.exec(content)) !== null) {
+    if (m[1] !== undefined) {
+      const innerRe = /\(((?:\\.|[^()\\])*)\)|(-?\d+(?:\.\d+)?)/g;
+      let im;
+      let line = "";
+      while ((im = innerRe.exec(m[1])) !== null) {
+        if (im[1] !== undefined) line += unescapePdfString(im[1]);
+        else if (parseFloat(im[2]) < -180) line += " ";
+      }
+      if (line.trim()) parts.push(line);
+    } else if (m[2] !== undefined) {
+      const s = unescapePdfString(m[2]);
+      if (s.trim()) parts.push(s);
+    } else if (m[3] !== undefined) {
+      const hex = m[3].replace(/\s+/g, "");
+      let s = "";
+      if (hex.startsWith("FEFF") || hex.startsWith("feff")) {
+        for (let i = 4; i + 3 < hex.length; i += 4) s += String.fromCharCode(parseInt(hex.slice(i, i + 4), 16));
+      } else {
+        for (let i = 0; i + 1 < hex.length; i += 2) {
+          const c = parseInt(hex.slice(i, i + 2), 16);
+          if (c >= 32 && c <= 126) s += String.fromCharCode(c);
+        }
+      }
+      if (s.trim()) parts.push(s);
+    } else {
+      parts.push("\n");
+    }
+  }
+  return parts.join(" ").replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+}
+
+function extractPdfTextPureJs(buf) {
+  const latin = buf.toString("latin1");
+  const streamRe = /stream\r?\n([\s\S]*?)endstream/g;
+  const pageTexts = [];
+  let m;
+  while ((m = streamRe.exec(latin)) !== null && pageTexts.length < 40) {
+    const headerSlice = latin.slice(Math.max(0, m.index - 260), m.index);
+    const hasA85 = /\/ASCII85Decode\b/.test(headerSlice);
+    const hasFlate = /\/FlateDecode\b/.test(headerSlice);
+    if (/\/Subtype\s*\/Image\b/.test(headerSlice)) continue;
+    let streamBuf = Buffer.from(m[1], "latin1");
+    try {
+      if (hasA85 || (!hasFlate && streamBuf.includes(Buffer.from("~>")))) {
+        streamBuf = decodeAscii85(streamBuf);
+      }
+      if (hasFlate || (streamBuf.length > 2 && streamBuf[0] === 0x78 && (streamBuf[1] === 0x9c || streamBuf[1] === 0x01 || streamBuf[1] === 0xda))) {
+        try {
+          streamBuf = zlib.inflateSync(streamBuf);
+        } catch (_) {
+          streamBuf = zlib.inflateRawSync(streamBuf);
+        }
+      }
+    } catch (_) {
+      continue;
+    }
+    const decoded = streamBuf.toString("latin1");
+    if (decoded.includes("Tj") || decoded.includes("TJ")) {
+      const txt = extractTextFromPdfStream(decoded);
+      if (txt) pageTexts.push(txt);
+    }
+  }
+  return pageTexts.join("\n\n").trim();
+}
+
 function extractDocumentTextJs(fileBase64, mimeType, fileName) {
   if (!fileBase64) return { text: "", isBinaryImage: false, isPdf: false };
   const mt = String(mimeType || "").toLowerCase();
   const fn = String(fileName || "").toLowerCase();
   if (mt.startsWith("image/")) return { text: "", isBinaryImage: true, isPdf: false };
   try {
-    const buf = Buffer.from(String(fileBase64), "base64");
+    const cleanB64 = String(fileBase64).includes(",") ? String(fileBase64).split(",").pop() : String(fileBase64);
+    const buf = Buffer.from(cleanB64, "base64");
     const isPdf = buf.slice(0, 4).toString("ascii") === "%PDF" || mt === "application/pdf" || fn.endsWith(".pdf");
     if (isPdf) {
-      // Lightweight text scan of uncompressed PDF content (works for ReportLab & standard text PDFs)
-      const rawLatin = buf.toString("latin1");
-      const parenChunks = [];
-      const re = /\(([^()\\]{3,200})\)/g;
-      let m;
-      while ((m = re.exec(rawLatin)) !== null && parenChunks.length < 1200) {
-        if (/[A-Za-z0-9]/.test(m[1])) parenChunks.push(m[1]);
-      }
-      const text = parenChunks.join(" ").replace(/\s+/g, " ").trim().slice(0, 24000);
-      return { text, isBinaryImage: false, isPdf: true };
+      const text = extractPdfTextPureJs(buf).slice(0, 24000);
+      // If scanned image PDF with no extractable text, treat as binary multimodal doc for Gemini
+      return { text, isBinaryImage: text.length < 15, isPdf: true };
     }
     return { text: buf.toString("utf-8").trim().slice(0, 24000), isBinaryImage: false, isPdf: false };
   } catch (_) {
