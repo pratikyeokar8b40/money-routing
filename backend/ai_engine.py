@@ -9,7 +9,12 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
-from doc_validator import extract_document_text, validate_document_gate
+from doc_validator import (
+    build_ai_triage_prompts,
+    extract_document_text,
+    normalize_triage_result,
+    validate_document_gate,
+)
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -313,6 +318,120 @@ def call_ai_router(
     return None, "Local Deterministic Engine (No live AI key active)", errors
 
 
+
+
+def run_ai_document_triage(
+    file_b64: str | None = None,
+    mime_type: str | None = None,
+    file_name: str | None = None,
+    doc_text: str = "",
+    is_binary_image: bool = False,
+    expected_company_name: str = "",
+    expected_gstin: str = "",
+    doc_kind: str = "financial",
+) -> dict[str, Any]:
+    """
+    Stage 1 of the 2-Stage AI Pipeline:
+    Sends the uploaded document (extracted text or multimodal inlineData) to the live LLM
+    router so the AI itself reads the file, checks relevance & entity similarity, and decides
+    whether Stage 2 scoring should PROCEED, PROCEED_WITH_WARNING, or HALT.
+    """
+    text = (doc_text or "").strip()
+    if not file_b64 and not text:
+        return {
+            "executed": False,
+            "decision": "SKIPPED_NO_FILE",
+            "shouldProceed": True,
+            "detectedDocType": "None",
+            "detectedEntity": "",
+            "detectedGstin": "",
+            "entityMatch": "NOT_APPLICABLE",
+            "similarityScore": 100,
+            "extractedKeySignals": [],
+            "warning": "",
+            "reasoning": "No document uploaded; proceeding directly to Stage 2.",
+            "provider": "Skipped (No File)",
+            "mismatchDetails": {},
+        }
+
+    # Edge case: 0-byte or completely empty text file (not a binary image)
+    if not is_binary_image and len(text) < 12:
+        return {
+            "executed": True,
+            "decision": "INSUFFICIENT_DATA",
+            "shouldProceed": False,
+            "detectedDocType": "Empty / Unreadable File",
+            "detectedEntity": "",
+            "detectedGstin": "",
+            "entityMatch": "NOT_APPLICABLE",
+            "similarityScore": 0,
+            "extractedKeySignals": [],
+            "warning": "",
+            "reasoning": "Uploaded file is empty or contains no readable text/image content.",
+            "provider": "Pre-Flight Empty File Check",
+            "mismatchDetails": {},
+        }
+
+    sys_prompt, usr_prompt = build_ai_triage_prompts(
+        doc_text=text,
+        expected_company_name=expected_company_name,
+        expected_gstin=expected_gstin,
+        doc_kind=doc_kind,
+        file_name=file_name or "",
+        is_binary_image=is_binary_image,
+    )
+    ai_json, llm_provider, ai_errors = call_ai_router(
+        usr_prompt,
+        sys_prompt,
+        file_b64 if is_binary_image else None,
+        mime_type if is_binary_image else None,
+        file_name,
+    )
+    if isinstance(ai_json, dict):
+        return normalize_triage_result(
+            ai_json,
+            provider=llm_provider or "AI Triage Gate",
+            expected_name=expected_company_name,
+            expected_gstin=expected_gstin,
+        )
+
+    # Edge case: Offline mode with no uploaded file (inline text + ledger fallback)
+    if not file_b64 and text:
+        return {
+            "executed": False,
+            "decision": "PROCEED_WITH_WARNING",
+            "shouldProceed": True,
+            "detectedDocType": "Inline Financial Notes (Offline)",
+            "detectedEntity": expected_company_name,
+            "detectedGstin": expected_gstin,
+            "entityMatch": "NOT_APPLICABLE",
+            "similarityScore": 70,
+            "extractedKeySignals": [],
+            "warning": "No live AI tier configured; proceeding with local ledger fallback.",
+            "reasoning": "Offline local run without uploaded file; using ledger metrics.",
+            "provider": "Offline Fallback",
+            "mismatchDetails": {},
+        }
+
+    # Edge case: File uploaded but all live AI tiers failed during Stage 1 — never fake a pass or score!
+    err_detail = "; ".join(ai_errors or ["All configured LLM tiers unavailable"])
+    return {
+        "executed": True,
+        "decision": "INSUFFICIENT_DATA",
+        "shouldProceed": False,
+        "detectedDocType": "AI Triage Unavailable",
+        "detectedEntity": "",
+        "detectedGstin": "",
+        "entityMatch": "NOT_APPLICABLE",
+        "similarityScore": 0,
+        "extractedKeySignals": [],
+        "warning": "",
+        "reasoning": f"Stage 1 AI Document Triage could not reach a live LLM tier ({err_detail}). Check /test diagnostics.",
+        "provider": llm_provider or "Offline",
+        "mismatchDetails": {},
+    }
+
+
 def verify_invoice_with_ai(payload: dict[str, Any]) -> dict[str, Any]:
     """
     Hybrid Invoice Verifier with Judge-Proof Validation Gates:
@@ -330,22 +449,30 @@ def verify_invoice_with_ai(payload: dict[str, Any]) -> dict[str, Any]:
     mime_type = payload.get("mimeType")
     file_name = payload.get("fileName")
 
-    doc_text, _ = extract_document_text(file_b64, mime_type, file_name)
+    doc_text, is_bin_img = extract_document_text(file_b64, mime_type, file_name)
 
-    # Gate 1: Reject random non-financial files (resumes, recipes, notes)
-    gate_status, gate_reason, gate_details = validate_document_gate(doc_text, doc_kind="invoice")
-    if gate_status != "OK":
+    # STAGE 1: AI Document Triage Gatekeeper (LLM reads & decides whether to proceed)
+    triage = run_ai_document_triage(
+        file_b64=file_b64,
+        mime_type=mime_type,
+        file_name=file_name,
+        doc_text=doc_text,
+        is_binary_image=is_bin_img,
+        doc_kind="invoice",
+    )
+    if not triage["shouldProceed"]:
         return {
-            "status": gate_status,
+            "status": triage["decision"],
             "verdict": "HIGH_RISK",
             "confidence": 0,
             "gstinCheck": None,
-            "flags": [f"{gate_status}: {gate_reason}"],
+            "flags": [f"{triage['decision']}: {triage['reasoning']}"],
             "extractedFields": {},
-            "summary": gate_reason,
-            "reason": gate_reason,
-            "mismatchDetails": gate_details,
-            "provider": "Deterministic Document Gate",
+            "summary": triage["reasoning"],
+            "reason": triage["reasoning"],
+            "mismatchDetails": triage.get("mismatchDetails") or {},
+            "triagePipeline": triage,
+            "provider": f"Stage 1 AI Gate ({triage['provider']})",
             "aiErrors": [],
         }
 
@@ -512,20 +639,30 @@ def underwrite_company_with_ai(payload: dict[str, Any]) -> dict[str, Any]:
     doc_text, is_binary_image = extract_document_text(file_b64, mime_type, file_name)
     combined_text = "\n\n".join([t for t in (fin_text, doc_text) if t]).strip()
 
-    # Gate 1: Deterministic non-financial file & entity-mismatch gate
-    if combined_text:
-        gate_status, gate_reason, gate_details = validate_document_gate(
-            combined_text, target_name, target_gstin, doc_kind="financial"
-        )
-        if gate_status != "OK":
-            return _null_underwrite_refusal(gate_status, gate_reason, mismatch_details=gate_details)
-
-    # Gate 2: Reject empty / half-filled / zero-evidence underwriting requests (no fake 735 / 1.64x!)
-    has_ledger_data = any(float(balance.get(k) or 0) > 0 for k in ("receivables", "payables", "settledVolume"))
-    has_real_fin_text = len(combined_text) >= 60 and any(
-        k in combined_text.lower() for k in ("revenue", "ebitda", "dscr", "balance sheet", "net worth", "turnover", "profit", "assets", "liabilities")
+    # STAGE 1: AI Document Triage Gatekeeper (LLM reads & decides whether to proceed)
+    triage = run_ai_document_triage(
+        file_b64=file_b64,
+        mime_type=mime_type,
+        file_name=file_name,
+        doc_text=combined_text,
+        is_binary_image=is_binary_image,
+        expected_company_name=target_name,
+        expected_gstin=target_gstin,
+        doc_kind="financial",
     )
-    if not file_b64 and not has_real_fin_text and not has_ledger_data:
+    if not triage["shouldProceed"]:
+        ref = _null_underwrite_refusal(
+            triage["decision"],
+            triage["reasoning"],
+            mismatch_details=triage.get("mismatchDetails") or {},
+            provider=f"Stage 1 AI Gate ({triage['provider']})",
+        )
+        ref["triagePipeline"] = triage
+        return ref
+
+    # Pre-flight completeness check when NO document and NO ledger balance were supplied
+    has_ledger_data = any(float(balance.get(k) or 0) > 0 for k in ("receivables", "payables", "settledVolume"))
+    if not file_b64 and not combined_text and not has_ledger_data:
         return _null_underwrite_refusal(
             "INSUFFICIENT_DATA",
             "Insufficient financial data: upload an audited financial statement / balance sheet or provide concrete P&L, balance sheet, and banking metrics before underwriting.",

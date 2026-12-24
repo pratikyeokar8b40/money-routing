@@ -16,7 +16,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from ai_engine import call_ai_router, validate_gstin
+from ai_engine import call_ai_router, run_ai_document_triage, validate_gstin
 from doc_validator import extract_document_text, validate_document_gate
 
 try:
@@ -173,21 +173,30 @@ def run_company_intel_pipeline(payload: dict[str, Any]) -> dict[str, Any]:
 
     gstin_check = validate_gstin(gstin) if gstin else None
 
-    # STAGE 1: Extract & validate uploaded document BEFORE DuckDuckGo so bad uploads are never masked by web search!
-    doc_text, _ = extract_document_text(file_b64, mime_type, file_name)
-    if doc_text:
-        gate_status, gate_reason, gate_details = validate_document_gate(
-            doc_text, company_name, gstin, doc_kind="financial"
+    # STAGE 1: AI Document Triage Gatekeeper (LLM reads document & decides PROCEED vs HALT before DuckDuckGo/Scoring!)
+    doc_text, is_bin_img = extract_document_text(file_b64, mime_type, file_name)
+    triage = run_ai_document_triage(
+        file_b64=file_b64,
+        mime_type=mime_type,
+        file_name=file_name,
+        doc_text=doc_text,
+        is_binary_image=is_bin_img,
+        expected_company_name=company_name,
+        expected_gstin=gstin,
+        doc_kind="financial",
+    )
+    if not triage["shouldProceed"]:
+        ref = _null_intel_refusal(
+            triage["decision"],
+            triage["reasoning"],
+            company_name,
+            gstin=gstin,
+            gstin_check=gstin_check,
+            mismatch_details=triage.get("mismatchDetails") or {},
+            provider=f"Stage 1 AI Gate ({triage['provider']})",
         )
-        if gate_status != "OK":
-            return _null_intel_refusal(
-                gate_status,
-                gate_reason,
-                company_name,
-                gstin=gstin,
-                gstin_check=gstin_check,
-                mismatch_details=gate_details,
-            )
+        ref["triagePipeline"] = triage
+        return ref
 
     # STAGE 2: DuckDuckGo Search
     sources, search_provider = _duckduckgo_search(company_name)
@@ -299,8 +308,10 @@ def run_company_intel_pipeline(payload: dict[str, Any]) -> dict[str, Any]:
                 "embeddingProvider": embedding_provider,
                 "vectorStore": vector_store,
                 "chunksIndexed": chunks_indexed,
+                "stage1TriageProvider": triage.get("provider"),
                 "llmProvider": llm_provider,
             },
+            "triagePipeline": triage,
             "sources": sources,
         }
 
@@ -322,5 +333,6 @@ def run_company_intel_pipeline(payload: dict[str, Any]) -> dict[str, Any]:
             "chunksIndexed": chunks_indexed,
             "llmProvider": llm_provider,
         },
+        "triagePipeline": triage,
         "sources": sources,
     }

@@ -106,7 +106,33 @@
     return map;
   }
 
-  function escapeHtml(str) {
+  
+function renderTriagePipelineHtml(triage) {
+  if (!triage || !triage.executed) return "";
+  const dec = String(triage.decision || "PROCEED").toUpperCase();
+  const isOk = dec === "PROCEED";
+  const isWarn = dec === "PROCEED_WITH_WARNING";
+  const bg = isOk ? "rgba(16,185,129,0.10)" : isWarn ? "rgba(245,158,11,0.12)" : "rgba(239,68,68,0.10)";
+  const bd = isOk ? "rgba(16,185,129,0.35)" : isWarn ? "rgba(245,158,11,0.40)" : "rgba(239,68,68,0.35)";
+  const col = isOk ? "#10b981" : isWarn ? "#d97706" : "#ef4444";
+  const stage2Label = triage.shouldProceed ? "Stage 2: Executed" : "Stage 2: Halted by AI Gate";
+  const warnHtml = triage.warning
+    ? `<div style="margin-top:4px;font-size:0.82rem;color:#d97706;"><strong>Pipeline Note:</strong> ${escapeHtml(triage.warning)}</div>`
+    : "";
+  return `
+    <div style="margin-top:8px;padding:10px 12px;border-radius:8px;background:${bg};border:1px solid ${bd};font-size:0.84rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong style="color:${col};">Stage 1 AI Triage: ${escapeHtml(dec)} (${Number(triage.similarityScore || 0)}% match)</strong>
+        <span style="font-size:0.78rem;opacity:0.85;">${escapeHtml(stage2Label)} · ${escapeHtml(triage.provider || "Live AI")}</span>
+      </div>
+      <div style="margin-top:4px;"><strong>Detected:</strong> ${escapeHtml(triage.detectedDocType || "Document")} · <strong>Entity:</strong> ${escapeHtml(triage.detectedEntity || "—")}${triage.detectedGstin ? ` (${escapeHtml(triage.detectedGstin)})` : ""}</div>
+      <div style="margin-top:3px;opacity:0.92;">${escapeHtml(triage.reasoning || "")}</div>
+      ${warnHtml}
+    </div>
+  `;
+}
+
+function escapeHtml(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
@@ -1647,7 +1673,8 @@
             "<div class='verdict-banner verdict-risk'><span>VALIDATION REFUSED: " + escapeHtml(res.status) + "</span><span>AI CIBIL: — (Not Scored)</span></div>" +
             "<div style='margin-top:8px;'><strong>Reason:</strong> " + escapeHtml(res.reason || res.underwritingMemo || "Invalid or mismatched document.") + "</div>" +
             detailLine +
-            "<div class='ai-provider-tag'><span>Engine: " + escapeHtml(res.provider || "Validation Gate") + " · Company profile NOT modified</span></div>";
+            renderTriagePipelineHtml(res.triagePipeline) +
+            "<div class='ai-provider-tag'><span>Engine: " + escapeHtml(res.provider || "Stage 1 AI Gate") + " · Company profile NOT modified</span></div>";
           return;
         }
         if (cMap[cid] && res && res.decision && res.aiCreditScore != null) {
@@ -1667,6 +1694,7 @@
         const aprTxt = res.recommendedAprPct != null ? (res.recommendedAprPct + "%") : "—";
         const cibilTxt = res.aiCreditScore != null ? (res.aiCreditScore + " (" + escapeHtml(res.tier || "—") + ")") : "—";
         out.innerHTML =
+          renderTriagePipelineHtml(res.triagePipeline) +
           "<div class='verdict-banner " + cls + "'><span>NBFC Decision: " + escapeHtml(res.decision) + " · Max Limit: ₹" + Number(res.maxLoanLimitLakhs || 0).toFixed(1) + " L @ " + aprTxt + "</span><span>AI CIBIL: " + cibilTxt + "</span></div>" +
           "<div class='ratio-grid'>" +
           "  <div class='ratio-chip'><span>DSCR</span><strong>" + escapeHtml(r.dscr || "—") + "</strong></div>" +
@@ -2005,7 +2033,8 @@
               "<div class='verdict-banner verdict-risk'><span>VALIDATION REFUSED: " + escapeHtml(res.status) + "</span><span>Trust: — · B2B CIBIL: —</span></div>" +
               "<div style='margin-top:8px;'><strong>Reason:</strong> " + escapeHtml(res.reason || res.financialSummary || "Document or input failed validation.") + "</div>" +
               detailLine +
-              "<div class='ai-provider-tag'><span>Engine: " + escapeHtml((res.pipelineMeta && res.pipelineMeta.llmProvider) || "Validation Gate") + " · Company profile NOT modified</span></div>";
+              renderTriagePipelineHtml(res.triagePipeline) +
+              "<div class='ai-provider-tag'><span>Engine: " + escapeHtml((res.pipelineMeta && res.pipelineMeta.llmProvider) || "Stage 1 AI Gate") + " · Company profile NOT modified</span></div>";
           }
           return;
         }
